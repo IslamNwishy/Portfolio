@@ -52,7 +52,7 @@ const letters = [
 
     <div class="handoff sd wrap" aria-hidden="true">
       <p class="label handoff-label">01 · What I do</p>
-      <p class="display handoff-title">I build<br />AI that<br /><span>ships.</span></p>
+      <p class="display handoff-title"><span>I build</span> <span>AI that</span> <span class="ships">ships.</span></p>
     </div>
 
     <div class="foot sd wrap" aria-hidden="true">
@@ -252,6 +252,9 @@ const letters = [
     line-height: 0.9;
   }
   .handoff-title span {
+    display: block;
+  }
+  .handoff-title .ships {
     color: #fff;
   }
   @keyframes handoff {
@@ -296,6 +299,51 @@ const letters = [
     inset: 0;
     background: var(--ink);
     animation: cue 1.8s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+  }
+
+  /* Desktop: a wider stage. The name runs big on the left and overlaps the
+     sun, the role sits in its own column, and the handoff lines step across. */
+  @media (min-width: 1024px) {
+    .sun {
+      width: min(50vw, 780px);
+      right: -7vw;
+      top: 13svh;
+    }
+    .copy {
+      inset: 16svh 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+      column-gap: 48px;
+      align-items: end;
+    }
+    .first {
+      font-size: min(19vw, 330px);
+    }
+    .last {
+      padding-left: 0.55em;
+      font-size: min(13.5vw, 236px);
+    }
+    .fades {
+      padding-bottom: 0.6em;
+    }
+    .lately-label {
+      color: var(--ink-2);
+    }
+    .role {
+      margin-top: 0;
+    }
+    .handoff {
+      inset: 20svh 0 auto;
+    }
+    .handoff-title {
+      font-size: min(12.5vw, 220px);
+    }
+    .handoff-title span:nth-child(2) {
+      padding-left: 1.1em;
+    }
+    .handoff-title span:nth-child(3) {
+      padding-left: 2.2em;
+    }
   }
 
   /* Without scroll timelines (or with reduced motion) the hero is a normal first screen. */

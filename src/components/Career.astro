@@ -4,8 +4,10 @@ import { career } from '../data/site';
 ---
 
 <section class="career wrap" id="career" data-section="3" aria-labelledby="career-title">
-  <p class="label">03 · Career</p>
-  <h2 class="title display" id="career-title">Where I've been</h2>
+  <div class="head">
+    <p class="label">03 · Career</p>
+    <h2 class="title display" id="career-title">Where I've been</h2>
+  </div>
   <ol class="stack">
     {
       career.map((job, i) => (
@@ -88,5 +90,42 @@ import { career } from '../data/site';
   }
   .body {
     font-size: 15px;
+  }
+
+  /* Desktop: the heading stays pinned on the left while the cards stack on the right. */
+  @media (min-width: 1024px) {
+    .career {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: 80px;
+      max-width: var(--wrap);
+      padding-top: 100px;
+    }
+    .head {
+      position: sticky;
+      top: 140px;
+      align-self: start;
+    }
+    .title {
+      font-size: clamp(56px, 6vw, 104px);
+      line-height: 0.95;
+    }
+    .stack {
+      padding-top: 20px;
+    }
+    .card {
+      top: calc(120px + var(--i) * 22px);
+      min-height: 280px;
+      margin-bottom: 70px;
+      padding: 34px;
+      border-radius: 30px;
+    }
+    h3 {
+      font-size: 44px;
+    }
+    .body {
+      max-width: 34em;
+      font-size: 17px;
+    }
   }
 </style>

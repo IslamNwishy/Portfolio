@@ -23,15 +23,29 @@ const artClass: Record<ArtKind, string> = {
     <ul class="track sd">
       {
         work.map((item) => (
-          <li class="card">
+          <li class:list={['card', { linked: item.url }]}>
             <div class:list={['art', artClass[item.art]]} aria-hidden="true">
-              <span class="a1 floaty" />
-              <span class="a2 floaty" />
-              <span class="a3" />
+              <div class="art-box">
+                <span class="a1 floaty" />
+                <span class="a2 floaty" />
+                <span class="a3" />
+              </div>
             </div>
             <div class="text">
               {item.tag && <p class="tag">{item.tag}</p>}
-              <h3>{item.title}</h3>
+              <h3>
+                {item.url ? (
+                  <a href={item.url} target="_blank" rel="noopener">
+                    {item.title}
+                    <svg class="out" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M7 17L17 7M9 7h8v8" />
+                    </svg>
+                    <span class="sr-only"> (opens in a new tab)</span>
+                  </a>
+                ) : (
+                  item.title
+                )}
+              </h3>
               <p>{item.body}</p>
             </div>
           </li>
@@ -58,7 +72,6 @@ const artClass: Record<ArtKind, string> = {
     gap: 24px;
     background: var(--ink);
     color: #fff;
-    container-type: inline-size;
   }
   .head {
     display: flex;
@@ -85,18 +98,62 @@ const artClass: Record<ArtKind, string> = {
     animation-timeline: --work;
     animation-range: contain 0% contain 100%;
   }
-  /* Moves exactly as far as the track overflows; not at all if it already fits. */
+  /* Moves exactly as far as the track overflows; not at all if it already fits.
+     Uses vw, not cqw: iOS Safari resolves cqw inside keyframes as 0, which
+     sent the whole row off screen. The pinned section is full width anyway. */
   @keyframes travel {
     to {
-      transform: translateX(min(0px, calc(100cqw - 100%)));
+      transform: translateX(min(0px, calc(100vw - 100%)));
     }
   }
   .card {
+    position: relative;
     flex: 0 0 300px;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     border-radius: 22px;
     background: #fff;
     color: var(--ink);
+  }
+  /* A linked card is clickable as a whole: the title's link stretches over it. */
+  .card a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .card a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .card a:focus-visible {
+    outline: none;
+  }
+  .card a:focus-visible::after {
+    outline: 3px solid var(--coral);
+    outline-offset: -3px;
+  }
+  .out {
+    flex: none;
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.3s var(--ease-out);
+  }
+  .linked .art-box {
+    transition: transform 0.5s var(--ease-spring);
+  }
+  .linked:hover .out {
+    transform: translate(3px, -3px);
+  }
+  .linked:hover .art-box {
+    transform: scale(var(--art-scale, 1)) rotate(-3deg);
   }
   .text {
     padding: 18px;
@@ -131,8 +188,18 @@ const artClass: Record<ArtKind, string> = {
 
   /* Illustrations: plain shapes, one recipe per project. */
   .art {
-    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
     height: 200px;
+    overflow: hidden;
+  }
+  /* Shapes are drawn on a fixed 300 by 200 board, scaled up on desktop. */
+  .art-box {
+    position: relative;
+    width: 300px;
+    height: 200px;
+    transform: scale(var(--art-scale, 1));
   }
   .art span {
     position: absolute;
@@ -223,6 +290,37 @@ const artClass: Record<ArtKind, string> = {
     border-radius: 4px;
     background: var(--ink);
     box-shadow: 0 18px 0 0 var(--line);
+  }
+
+  /* Desktop: bigger cards, so the row is wider than the screen and still travels. */
+  @media (min-width: 1024px) {
+    .pin {
+      gap: 36px;
+    }
+    .title {
+      font-size: clamp(56px, 5.4vw, 88px);
+      line-height: 0.95;
+    }
+    .track {
+      gap: 24px;
+    }
+    .card {
+      --art-scale: 1.45;
+      flex-basis: clamp(380px, 38vw, 600px);
+      border-radius: 30px;
+    }
+    .art {
+      height: 300px;
+    }
+    .text {
+      padding: 28px 30px 32px;
+    }
+    .text p {
+      font-size: 16px;
+    }
+    h3 {
+      font-size: 30px;
+    }
   }
 
   /* Without scroll timelines: a normal section with a swipeable row. */

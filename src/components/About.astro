@@ -28,7 +28,7 @@ const words = site.about.split(' ');
           formats={['avif', 'webp']}
           fallbackFormat="jpg"
           widths={[440, 720, 1080]}
-          sizes="(min-width: 768px) 360px, 220px"
+          sizes="(min-width: 1024px) 420px, (min-width: 768px) 360px, 220px"
           loading="lazy"
           decoding="async"
         />
@@ -89,7 +89,8 @@ const words = site.about.split(' ');
     top: 0;
     width: var(--photo-w);
     aspect-ratio: 4 / 5;
-    overflow: hidden;
+    /* clip, not hidden: the curtain's view() timeline must track the page. */
+    overflow: clip;
     border-radius: 4px;
     background: var(--ink);
     animation: drift auto linear both;
@@ -139,6 +140,30 @@ const words = site.about.split(' ');
       transform: translateY(-70px);
     }
   }
+  /* Desktop: statement and portrait side by side. */
+  @media (min-width: 1024px) {
+    .about {
+      padding: 90px 0 170px;
+    }
+    .about .wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      column-gap: 72px;
+      align-items: center;
+    }
+    .statement {
+      max-width: 22ch;
+      font-size: clamp(40px, 3.7vw, 62px);
+    }
+    .media {
+      --photo-w: 420px;
+      justify-self: end;
+      width: calc(var(--photo-w) + 80px);
+      max-width: none;
+      margin-top: 0;
+    }
+  }
+
   .badge {
     position: absolute;
     left: min(calc(var(--photo-w) - 6px), calc(100% - 146px));

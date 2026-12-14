@@ -1,12 +1,33 @@
 ---
-// The headline number is tied to scroll position: it counts up as it enters
-// and back down if you scroll away.
+// The headline number is tied to scroll position: it rolls up digit by digit
+// as it enters and back down if you scroll away. Each digit is a strip of
+// glyphs moved with transform, so it counts the same in every browser.
 import { headline } from '../data/site';
+
+const n = headline.value;
+const steps = Array.from({ length: n + 1 }, (_, i) => i);
+const tens = steps.map((i) => (i < 10 ? '\u00a0' : String(Math.floor(i / 10))));
+const ones = steps.map((i) => String(i % 10));
 ---
 
 <section class="numbers wrap" id="numbers" data-section="2" aria-labelledby="numbers-title">
   <p class="label" id="numbers-title">02 · By the numbers</p>
-  <p class="big display sd"><span class="sr-only">{headline.value}{headline.suffix}</span></p>
+  <p class="big display" style={`--steps: ${n}`}>
+    <span class="sr-only">{headline.value}{headline.suffix}</span>
+    {
+      ['outline', 'fill'].map((layer) => (
+        <span class:list={['layer', layer, { sd: layer === 'fill' }]} aria-hidden="true">
+          <span class="digit">
+            <span class="strip sd">{tens.map((d) => <span>{d}</span>)}</span>
+          </span>
+          <span class="digit">
+            <span class="strip sd">{ones.map((d) => <span>{d}</span>)}</span>
+          </span>
+          <span>{headline.suffix}</span>
+        </span>
+      ))
+    }
+  </p>
   <p class="caption">{headline.caption}</p>
   <div class="stats">
     {
@@ -27,52 +48,65 @@ import { headline } from '../data/site';
     padding-bottom: 120px;
   }
   .big {
+    position: relative;
     margin-top: 10px;
     font-size: clamp(150px, 30vw, 300px);
-    line-height: 0.9;
+    line-height: 1;
     letter-spacing: -0.06em;
+    view-timeline: --count block;
+  }
+  .layer {
+    display: flex;
+  }
+  .outline {
     color: transparent;
     -webkit-text-stroke: 2px var(--ink);
-    background: linear-gradient(90deg, var(--blue) 50%, transparent 50%) 100% 0 / 200% 100% no-repeat;
-    -webkit-background-clip: text;
-    background-clip: text;
-    counter-reset: n var(--n);
-    animation:
-      count-46 auto linear both,
-      fill-in auto linear both;
-    animation-timeline: view(), view();
+  }
+  /* The blue copy sits on the outline and is wiped in from the left. */
+  .fill {
+    position: absolute;
+    inset: 0;
+    color: var(--blue);
+    -webkit-text-stroke: 2px var(--ink);
+    clip-path: inset(0 0 0 0);
+    animation: fill-in auto linear both;
+    animation-timeline: --count;
     animation-range: entry 30% cover 55%;
   }
-  .big::after {
-    content: counter(n) '%' / '';
+  .digit {
+    display: inline-block;
+    height: 1em;
+    overflow: clip;
   }
-  @keyframes count-46 {
-    from {
-      --n: 0;
-    }
+  .strip {
+    display: flex;
+    flex-direction: column;
+    animation: roll auto steps(var(--steps), jump-none) both;
+    animation-timeline: --count;
+    animation-range: entry 30% cover 55%;
+  }
+  .strip > span {
+    height: 1em;
+  }
+  @keyframes roll {
     to {
-      --n: 46;
+      transform: translateY(calc(var(--steps) * -1em));
     }
   }
   @keyframes fill-in {
     from {
-      background-position: 100% 0;
-    }
-    to {
-      background-position: 0 0;
+      clip-path: inset(0 100% 0 0);
     }
   }
   /* Static fallback shows the final state. */
   @supports not (animation-timeline: view()) {
-    .big {
-      --n: 46;
-      background-position: 0 0;
+    .strip {
+      transform: translateY(calc(var(--steps) * -1em));
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .big {
-      --n: 46;
-      background-position: 0 0;
+    .strip {
+      transform: translateY(calc(var(--steps) * -1em));
     }
   }
 
@@ -113,5 +147,51 @@ import { headline } from '../data/site';
     font-size: 14px;
     line-height: 1.4;
     color: var(--muted);
+  }
+
+  /* Desktop: the number on the left, its caption and the stats beside it. */
+  @media (min-width: 1024px) {
+    .numbers {
+      display: grid;
+      grid-template-columns: auto minmax(260px, 340px);
+      grid-template-rows: auto auto 1fr;
+      column-gap: 80px;
+      justify-content: space-between;
+      padding-top: 120px;
+      padding-bottom: 180px;
+    }
+    .numbers > .label {
+      grid-column: 1 / -1;
+    }
+    .big {
+      grid-column: 1;
+      grid-row: 2 / 4;
+      font-size: min(21vw, 400px);
+    }
+    .outline,
+    .fill {
+      -webkit-text-stroke-width: 3px;
+    }
+    .caption {
+      grid-column: 2;
+      grid-row: 2;
+      align-self: end;
+      max-width: none;
+      font-size: 20px;
+      line-height: 1.45;
+    }
+    .stats {
+      grid-column: 2;
+      grid-row: 3;
+      grid-template-columns: 1fr;
+      gap: 30px;
+      margin-top: 40px;
+    }
+    .stat-value {
+      font-size: 64px;
+    }
+    .stat-label {
+      font-size: 16px;
+    }
   }
 </style>

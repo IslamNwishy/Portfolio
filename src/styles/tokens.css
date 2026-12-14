@@ -30,6 +30,12 @@
     --gutter: 40px;
   }
 }
+@media (min-width: 1024px) {
+  :root {
+    --gutter: 56px;
+    --wrap: 1360px;
+  }
+}
 
 :root[data-intro='seen'],
 :root[data-intro='skip'] {

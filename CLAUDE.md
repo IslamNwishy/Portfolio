@@ -25,4 +25,6 @@ Personal portfolio. One static page, mobile first: most visitors are on phones.
 - Every scroll effect needs a static fallback under `@supports not (animation-timeline: view())` and `prefers-reduced-motion: reduce`: the page must read correctly with no motion.
 - Keyframe names are global (Astro does not scope them): keep them unique across components.
 - Keep CSS minified with esbuild (`astro.config.mjs`); Lightning CSS folds `animation-timeline` into the shorthand, which browsers drop.
+- Never put `overflow: hidden` on an ancestor of a `view()` animation: it becomes the scroll container and pins the timeline. Use `overflow: clip`.
+- Mobile styles are the base; the desktop layout lives in each component's `@media (min-width: 1024px)` block.
 - No secrets or `.env` files in the repo. No personal phone number or home address on the site.

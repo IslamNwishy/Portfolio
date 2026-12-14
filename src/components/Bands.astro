@@ -1,33 +1,49 @@
 ---
-// Two tilted bands of the stack that page scroll pushes in opposite directions.
+// Two tilted bands of the stack. Each one runs as an endless marquee, and page
+// scroll pushes the whole band further in the same direction on top of that.
 import { stack } from '../data/site';
 
-const items = [...stack, ...stack];
+// One run holds the stack twice so it is always wider than the screen; the
+// marquee shows two runs and loops after exactly one of them.
+const run = [...stack, ...stack];
+const runs = [0, 1];
 ---
 
 <section class="bands" aria-label="Stack">
   <div class="band band-blue">
-    <div class="track sd to-left">
-      {
-        items.map((item, i) => (
-          <>
-            <span aria-hidden={i >= stack.length ? 'true' : undefined}>{item}</span>
-            <span class="sep" aria-hidden="true">✳</span>
-          </>
-        ))
-      }
+    <div class="shift sd to-left">
+      <div class="marquee marquee-left">
+        {
+          runs.map((r) => (
+            <div class="run" aria-hidden={r > 0 ? 'true' : undefined}>
+              {run.map((item, i) => (
+                <>
+                  <span aria-hidden={i >= stack.length ? 'true' : undefined}>{item}</span>
+                  <span class="sep" aria-hidden="true">✳</span>
+                </>
+              ))}
+            </div>
+          ))
+        }
+      </div>
     </div>
   </div>
   <div class="band band-night" aria-hidden="true">
-    <div class="track sd to-right">
-      {
-        items.map((item) => (
-          <>
-            <span>{item}</span>
-            <span class="sep">✳</span>
-          </>
-        ))
-      }
+    <div class="shift sd to-right">
+      <div class="marquee marquee-right">
+        {
+          runs.map(() => (
+            <div class="run">
+              {run.map((item) => (
+                <>
+                  <span>{item}</span>
+                  <span class="sep">✳</span>
+                </>
+              ))}
+            </div>
+          ))
+        }
+      </div>
     </div>
   </div>
 </section>
@@ -40,14 +56,16 @@ const items = [...stack, ...stack];
     padding: 70px 0 80px;
     display: grid;
     gap: 30px;
-    overflow: hidden;
+    /* clip, not hidden: hidden would make this a scroll container and pin
+       every view() timeline inside it. */
+    overflow: clip;
     background: var(--paper);
     border-radius: 36px 36px 0 0;
   }
   .band {
-    margin-inline: -40px;
+    margin-inline: -8vw;
     padding: 16px 0;
-    overflow: hidden;
+    overflow: clip;
   }
   .band-blue {
     background: var(--blue);
@@ -65,15 +83,11 @@ const items = [...stack, ...stack];
   .band-night .sep {
     color: #fff;
   }
-  .track {
-    display: flex;
-    gap: 26px;
+
+  /* Scroll-linked push. Never leaves a gap at the left edge: the left band
+     only moves left, the right band only moves back to zero. */
+  .shift {
     width: max-content;
-    white-space: nowrap;
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: clamp(30px, 4vw, 48px);
-    text-transform: uppercase;
     animation-duration: auto;
     animation-timing-function: linear;
     animation-fill-mode: both;
@@ -88,15 +102,67 @@ const items = [...stack, ...stack];
   }
   @keyframes push-left {
     to {
-      transform: translateX(-46%);
+      transform: translateX(-25vw);
     }
   }
   @keyframes push-right {
     from {
-      transform: translateX(-46%);
+      transform: translateX(-25vw);
     }
     to {
       transform: none;
+    }
+  }
+
+  /* Time-based marquee: runs everywhere, including browsers without scroll timelines. */
+  .marquee {
+    display: flex;
+    width: max-content;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(30px, 4.4vw, 64px);
+    text-transform: uppercase;
+    white-space: nowrap;
+    will-change: transform;
+  }
+  .marquee-left {
+    animation: marquee-left 70s linear infinite;
+  }
+  .marquee-right {
+    animation: marquee-right 80s linear infinite;
+  }
+  .run {
+    display: flex;
+    gap: 0.55em;
+    padding-right: 0.55em;
+  }
+  @keyframes marquee-left {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes marquee-right {
+    from {
+      transform: translateX(-50%);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .bands {
+      padding: 110px 0 120px;
+      gap: 44px;
+    }
+    .band {
+      padding: 22px 0;
+    }
+    .band-blue {
+      transform: rotate(-3.5deg);
+    }
+    .band-night {
+      transform: rotate(3deg);
     }
   }
 </style>

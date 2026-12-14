@@ -89,7 +89,7 @@ export const career: ReadonlyArray<{
 
 export type ArtKind = 'slides' | 'phone' | 'lessons' | 'note';
 
-export const work: ReadonlyArray<{ title: string; body: string; art: ArtKind; tag?: string }> = [
+export const work: ReadonlyArray<{ title: string; body: string; art: ArtKind; tag?: string; url?: string }> = [
   {
     title: 'AI knowledge suite',
     body: "RAG, document and slide generation, with guardrails that keep decks on each client's template.",
@@ -102,5 +102,6 @@ export const work: ReadonlyArray<{ title: string; body: string; art: ArtKind; ta
     tag: 'After hours',
     body: 'Offline-first notes on Cloudflare Workers, synced through Google Drive, with an MCP server Claude can use.',
     art: 'note',
+    url: 'https://notes.islamnwishy.com',
   },
 ];
