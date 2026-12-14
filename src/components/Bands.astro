@@ -55,6 +55,9 @@ const runs = [0, 1];
     margin-top: -36px;
     padding: 70px 0 80px;
     display: grid;
+    /* minmax(0, 1fr): overflow clip is not a scroll container, so without it
+       the column grows to the marquee's max-content width (~17,000px). */
+    grid-template-columns: minmax(0, 1fr);
     gap: 30px;
     /* clip, not hidden: hidden would make this a scroll container and pin
        every view() timeline inside it. */
@@ -63,6 +66,7 @@ const runs = [0, 1];
     border-radius: 36px 36px 0 0;
   }
   .band {
+    min-width: 0;
     margin-inline: -8vw;
     padding: 16px 0;
     overflow: clip;

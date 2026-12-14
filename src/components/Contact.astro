@@ -91,7 +91,9 @@ import { links, site } from '../data/site';
     margin-top: 70px;
     font-size: clamp(100px, 25.6vw, 260px);
     line-height: 0.85;
-    letter-spacing: -0.05em;
+    /* Outlined glyphs show every overlap, so keep the tracking just tight
+       enough that L and A don't cross. */
+    letter-spacing: -0.015em;
     white-space: nowrap;
     color: transparent;
     -webkit-text-stroke: 2px var(--ink);
