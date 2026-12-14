@@ -1,396 +1,1122 @@
 ---
-// Vertical scroll drives a horizontal track: the section pins and the cards
-// slide sideways until the last one is in view.
-import { work, type ArtKind } from '../data/site';
+// Selected work runs one day. A sky sticks behind the rows and turns from
+// morning to dusk to night as you scroll: the sun sets on the interlude, and
+// once the After hours label passes the middle of the screen a searchlight
+// in the corner flickers on like a neon sign, sweeps the sky and paints the
+// I.N mark on a cloud.
+//
+// Everything that follows scroll is CSS: the section's own view timeline
+// (--work) and two named view timelines lifted to the section with
+// timeline-scope (--dusk on the interlude, --night on the After hours
+// label). The beam's flicker and sweep run on the clock, started by a class
+// that an IntersectionObserver sets; no script reads the scroll position.
+import { work } from '../data/site';
 
-const artClass: Record<ArtKind, string> = {
-  slides: 'art-slides',
-  phone: 'art-phone',
-  lessons: 'art-lessons',
-  note: 'art-note',
-};
+const day = work.filter((item) => !item.night);
+const night = work.filter((item) => item.night);
+const pad = (n: number) => String(n).padStart(2, '0');
+
+// Three star layers, each a 2px dot with its copies as box-shadows, so a
+// layer twinkles with one composited opacity animation. Seeded so every
+// build draws the same sky.
+let seed = 11;
+const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const starLayer = () =>
+  Array.from({ length: 18 }, () => {
+    const x = Math.round(2 + rand() * 96);
+    const y = Math.round(2 + rand() * 64);
+    const size = [0, 0, 0.5, 1][Math.floor(rand() * 4)];
+    return `${x}vw ${y}svh 0 ${size}px #fff`;
+  }).join(', ');
+const stars = [starLayer(), starLayer(), starLayer()];
+
+const rays = Array.from({ length: 12 }, (_, i) => {
+  const a = (i * Math.PI) / 6;
+  const p = (r: number) => `${(60 + r * Math.cos(a)).toFixed(1)} ${(60 + r * Math.sin(a)).toFixed(1)}`;
+  return `M${p(40)}L${p(54)}`;
+}).join('');
 ---
 
-<div class="stage" id="work" data-section="4">
-  <section class="pin" aria-labelledby="work-title">
-    <div class="head wrap">
-      <div>
-        <p class="label">04 · Work</p>
-        <h2 class="title display" id="work-title">Selected<br />work</h2>
+<section class="work" id="work" data-section="4" aria-labelledby="work-title">
+  <div class="layer back" aria-hidden="true">
+    <div class="scene">
+      <div class="sky day sd"></div>
+      <div class="sun-day sd">
+        <div class="sun-set sd">
+          <svg class="sun" viewBox="0 0 120 120">
+            <path class="rays" d={rays}></path>
+            <circle cx="60" cy="60" r="30"></circle>
+          </svg>
+        </div>
       </div>
-      <span class="label hint" aria-hidden="true">Scroll ↓ moves →</span>
-    </div>
-    <ul class="track sd">
-      {
-        work.map((item) => (
-          <li class:list={['card', { linked: item.url }]}>
-            <div class:list={['art', artClass[item.art]]} aria-hidden="true">
-              <div class="art-box">
-                <span class="a1 floaty" />
-                <span class="a2 floaty" />
-                <span class="a3" />
+      <div class="sky dusk sd"></div>
+      <div class="night sd">
+        {stars.map((shadow, i) => <i class:list={['stars', `s${i}`]} style={`box-shadow: ${shadow}`} />)}
+        <div class="cloud">
+          <i class="puff p1"></i>
+          <i class="puff p2"></i>
+          <i class="puff p3"></i>
+          <div class="sig">
+            <div class="sig-flick flick">
+              <div class="sig-pulse">
+              <svg class="sig-art" viewBox="0 0 200 120">
+                <defs>
+                  <radialGradient id="wk-spot">
+                    <stop offset="0" stop-color="#fffbe8" stop-opacity="0.95"></stop>
+                    <stop offset="0.55" stop-color="#ffeeb8" stop-opacity="0.6"></stop>
+                    <stop offset="1" stop-color="#ffeeb8" stop-opacity="0"></stop>
+                  </radialGradient>
+                  <filter id="wk-soft" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="1.4"></feGaussianBlur>
+                  </filter>
+                    <mask id="wk-stencil">
+                      <rect width="200" height="120" fill="#fff"></rect>
+                      <rect x="64" y="28" width="72" height="64" rx="9" fill="#000"></rect>
+                    </mask>
+                </defs>
+                <g filter="url(#wk-soft)">
+                    <ellipse cx="100" cy="60" rx="99" ry="59" fill="url(#wk-spot)" mask="url(#wk-stencil)"></ellipse>
+                    <text x="100" y="69" text-anchor="middle">I.N</text>
+                  </g>
+              </svg>
               </div>
             </div>
-            <div class="text">
-              {item.tag && <p class="tag">{item.tag}</p>}
-              <h3>
-                {item.url ? (
-                  <a href={item.url} target="_blank" rel="noopener">
-                    {item.title}
-                    <svg class="out" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M7 17L17 7M9 7h8v8" />
-                    </svg>
-                    <span class="sr-only"> (opens in a new tab)</span>
-                  </a>
-                ) : (
-                  item.title
-                )}
-              </h3>
-              <p>{item.body}</p>
+          </div>
+          <i class="puff p4"></i>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="layer front" aria-hidden="true">
+    <div class="scene">
+      <div class="light sd">
+        <div class="aim">
+          <div class="flick">
+            <div class="sweep">
+              <i class="ray"></i>
+              <i class="pool"></i>
             </div>
-          </li>
-        ))
-      }
-    </ul>
-    <div class="progress wrap" aria-hidden="true"><div class="progress-fill sd"></div></div>
-  </section>
-</div>
+          </div>
+        </div>
+        <svg class="lamp" viewBox="0 0 60 60">
+          <path class="lamp-stand" d="M14 58l8-18h16l8 18z"></path>
+          <circle class="lamp-head" cx="30" cy="30" r="17"></circle>
+          <circle class="lamp-glass" cx="30" cy="30" r="11"></circle>
+          <circle class="lamp-glow flick" cx="30" cy="30" r="11"></circle>
+        </svg>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="content wrap">
+    <div class="intro">
+      <p class="label">04 · Work</p>
+      <h2 class="title display" id="work-title">Selected<br />work</h2>
+      <p class="lede">By day I lead the AI team at TAM. After hours I build my own things.</p>
+      <svg class="mug" viewBox="0 0 100 100" aria-hidden="true">
+        <g class="steam">
+          <path d="M38 31c-7-7 7-11 0-19"></path>
+          <path d="M50 31c-7-7 7-11 0-19"></path>
+          <path d="M62 31c-7-7 7-11 0-19"></path>
+        </g>
+        <ellipse class="saucer" cx="49" cy="90" rx="38" ry="6"></ellipse>
+        <path class="handle" d="M76 50h5a9 9 0 0 1 0 18h-5"></path>
+        <path class="cup" d="M22 40h54v30a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z"></path>
+        <rect class="stripe" x="23.5" y="58" width="51" height="8"></rect>
+        <ellipse class="coffee" cx="49" cy="40" rx="27" ry="5"></ellipse>
+      </svg>
+    </div>
+
+    <div class="part day-part">
+      <p class="label group">07:00 · By day at TAM</p>
+      <ol class="rows">
+        {
+          day.map((item, i) => (
+            <li class="row">
+              <div class="row-in sd">
+                <span class="num display" aria-hidden="true">{pad(i + 1)}</span>
+                <p class="when">{item.when}</p>
+                <h3 class="display">{item.title}</h3>
+                <p class="body">{item.body}</p>
+                <ul class="tags">
+                  {item.tags.map((tag) => (
+                    <li>{tag}</li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <div class="part after-part">
+      <div class="inter">
+        <p class="display">
+          <span class="inter-line sd stamp label">19:00</span>
+          <span class="inter-line sd">Then,</span>
+          <span class="inter-line sd late">after hours.</span>
+        </p>
+      </div>
+      <p class="label group night-label">01:00 · After hours</p>
+      <ol class="rows">
+        {
+          night.map((item, i) => (
+            <li class:list={['row', 'night-row', { linked: item.url }]}>
+              <div class="row-in sd">
+                <span class="num display" aria-hidden="true">{pad(i + 1)}</span>
+                <p class="when">{item.when}</p>
+                <h3 class="display">
+                  {item.url ? (
+                    <a href={item.url} target="_blank" rel="noopener">
+                      {item.title}
+                      <span class="go" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24">
+                          <path d="M7 17L17 7M9 7h8v8"></path>
+                        </svg>
+                      </span>
+                      <span class="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  ) : (
+                    item.title
+                  )}
+                </h3>
+                <p class="body">{item.body}</p>
+                <ul class="tags">
+                  {item.tags.map((tag) => (
+                    <li>{tag}</li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
 
 <script>
-  // Measures how far the row has to slide so the last card ends at the right
-  // gutter, and hands it to the CSS scroll animation as --travel (px).
-  // Re-measured whenever the row or the screen changes size (rotation,
-  // late-loading fonts, desktop breakpoint).
-  const stage = document.querySelector<HTMLElement>('#work');
-  const pin = stage?.querySelector<HTMLElement>('.pin');
-  const track = stage?.querySelector<HTMLElement>('.track');
+  // Turns the searchlight on once the After hours label is above the middle
+  // of the screen, and off again when you scroll back up or leave the
+  // section, so the neon flicker plays each time night falls and nothing
+  // runs while the section is off screen.
+  const section = document.querySelector<HTMLElement>('#work');
+  const label = section?.querySelector<HTMLElement>('.night-label');
 
-  if (stage && pin && track) {
-    const measure = () => {
-      const last = track.lastElementChild as HTMLElement | null;
-      if (!last) return;
-      // Relative to the pin (the sticky, so positioned, ancestor). offsetLeft
-      // ignores transforms, so this reads the row at rest.
-      const end = last.offsetLeft + last.offsetWidth;
-      const gutter = parseFloat(getComputedStyle(track).paddingInlineEnd) || 0;
-      const travel = Math.min(0, pin.clientWidth - end - gutter);
-      stage.style.setProperty('--travel', `${Math.round(travel)}px`);
-    };
-    measure();
-    const resize = new ResizeObserver(measure);
-    resize.observe(track);
-    resize.observe(pin);
+  if (section && label) {
+    let inView = false;
+    let past = false;
+    const update = () => section.classList.toggle('lit', inView && past);
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      update();
+    }).observe(section);
+    new IntersectionObserver(
+      ([entry]) => {
+        // Top half of the screen, or already scrolled above it.
+        past = entry.isIntersecting || entry.boundingClientRect.bottom <= 0;
+        update();
+      },
+      { rootMargin: '0px 0px -50% 0px' },
+    ).observe(label);
   }
 </script>
 
 <style>
-  .stage {
-    height: 260svh;
+  .work {
+    /* Where the searchlight stands (lx, ly) and where it paints the mark
+       (sx, sy), in screen coordinates of the sticky scene. The beam's angle
+       and length are worked out from these with atan2() and hypot(). */
+    --lx: 40px;
+    --ly: calc(100svh - 44px);
+    --sx: calc(100vw - 96px);
+    --sy: 21svh;
+    --light: 255 238 184;
+    position: relative;
     view-timeline: --work block;
+    timeline-scope: --dusk, --night;
   }
-  .pin {
+
+  /* Two layers the size of the section, each holding a screen-high scene
+     that sticks to the top while the section scrolls by: the sky behind the
+     content, the lamp and beam over it. The sticky scene is held inside the
+     section box, so it scrolls away with the section's last screen. */
+  .layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .back {
+    z-index: 0;
+  }
+  .front {
+    z-index: 2;
+  }
+  .scene {
     position: sticky;
     top: 0;
     height: 100svh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 24px;
-    background: var(--ink);
-    color: #fff;
+    overflow: clip;
   }
-  .head {
-    display: flex;
-    justify-content: space-between;
-    align-items: end;
+  .content {
+    position: relative;
+    z-index: 1;
+    padding-top: 120px;
   }
-  .label {
-    color: var(--night-muted);
+
+  /* Sky */
+  .sky,
+  .night {
+    position: absolute;
+    inset: 0;
+  }
+  .day {
+    background: linear-gradient(180deg, #fff1da 0%, #ffe2c2 50%, #dce6ff 100%);
+    animation: wk-in auto linear both;
+    animation-timeline: --work;
+    animation-range: entry 0% entry 60%;
+  }
+  .dusk {
+    background: linear-gradient(180deg, #4f4496 0%, #da6c8a 58%, #ffb07a 100%);
+    animation: wk-in auto linear both;
+    animation-timeline: --dusk;
+    animation-range: cover 0% cover 30%;
+  }
+  .night {
+    background: linear-gradient(180deg, #050816 0%, #0f1840 70%, #1a2459 100%);
+    animation: wk-in auto linear both;
+    animation-timeline: --night;
+    animation-range: cover 5% cover 45%;
+  }
+  @keyframes wk-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* The sun drifts down through the day and sets as the interlude rises. */
+  .sun-day {
+    position: absolute;
+    right: 7vw;
+    top: 14svh;
+    width: 112px;
+    height: 112px;
+    animation: wk-sun-day auto linear both;
+    animation-timeline: --work;
+    animation-range: contain 0% contain 40%;
+  }
+  @keyframes wk-sun-day {
+    to {
+      transform: translateY(14svh);
+    }
+  }
+  .sun-set {
+    width: 100%;
+    height: 100%;
+    animation: wk-sun-set auto linear both;
+    animation-timeline: --dusk;
+    animation-range: cover 0% cover 40%;
+  }
+  @keyframes wk-sun-set {
+    to {
+      opacity: 0;
+      transform: translateY(55svh) scale(0.9);
+    }
+  }
+  .sun {
+    display: block;
+    width: 100%;
+    height: 100%;
+    animation: wk-spin 40s linear infinite;
+  }
+  .rays {
+    fill: none;
+    stroke: var(--coral);
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+  .sun circle {
+    fill: #ffc44d;
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+  @keyframes wk-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Night: stars, a cloud, and the mark the beam paints on it. */
+  .stars {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    animation: wk-twinkle 3.2s ease-in-out infinite alternate;
+  }
+  /* One layer twinkles; the other two hold still, which costs nothing. */
+  .s1 {
+    opacity: 0.55;
+    animation: none;
+  }
+  .s2 {
+    opacity: 0.85;
+    animation: none;
+  }
+  @keyframes wk-twinkle {
+    from {
+      opacity: 0.25;
+    }
+  }
+  .cloud {
+    position: absolute;
+    left: calc(var(--sx) - 130px);
+    top: calc(var(--sy) - 95px);
+    width: 260px;
+    height: 190px;
+  }
+  .puff {
+    position: absolute;
+    display: block;
+    background: radial-gradient(
+      closest-side,
+      rgb(60 72 124 / 0.95),
+      rgb(60 72 124 / 0.55) 60%,
+      rgb(60 72 124 / 0)
+    );
+  }
+  .p1 {
+    left: -4%;
+    top: 22%;
+    width: 62%;
+    height: 52%;
+  }
+  .p2 {
+    left: 24%;
+    top: 4%;
+    width: 72%;
+    height: 66%;
+  }
+  .p3 {
+    left: 60%;
+    top: 30%;
+    width: 48%;
+    height: 46%;
+  }
+  /* A thin wisp in front of the mark, so the light reads as falling on cloud. */
+  .p4 {
+    left: 18%;
+    top: 46%;
+    width: 64%;
+    height: 34%;
+    background: radial-gradient(closest-side, rgb(60 72 124 / 0.45), rgb(60 72 124 / 0));
+  }
+  /* The projected mark: a soft oval of light with the logo square cut out
+     as the stencil's shadow and I.N shining through it, blurred a touch and
+     tilted back so it lies on the underside of the cloud. The cloud shows
+     through the cut-out, so the mark reads as light, not a sticker. */
+  .sig {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 170px;
+    height: 102px;
+    margin: -51px 0 0 -85px;
+    transform: perspective(420px) rotateX(34deg) rotateZ(-8deg);
+  }
+  .sig-flick,
+  .sig-pulse,
+  .sig-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .sig-art text {
+    font-family: var(--font-mono);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    fill: #fff6d6;
+  }
+
+  /* Searchlight */
+  .light {
+    position: absolute;
+    inset: 0;
+    animation: wk-in auto linear both;
+    animation-timeline: --night;
+    animation-range: cover 20% cover 50%;
+  }
+  .aim {
+    --len: hypot(calc(var(--sx) - var(--lx)), calc(var(--ly) - var(--sy)));
+    position: absolute;
+    left: calc(var(--lx) - 85px);
+    top: calc(var(--ly) - var(--len));
+    width: 170px;
+    height: var(--len);
+    transform-origin: 50% 100%;
+    rotate: atan2(calc(var(--sx) - var(--lx)), calc(var(--ly) - var(--sy)));
+  }
+  .aim .flick,
+  .sweep {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 100%;
+  }
+  /* Off until night falls, then on like a neon tube: a few stutters first. */
+  .flick {
+    opacity: 0;
+  }
+  .lit .flick {
+    animation: wk-neon 1.5s steps(1, end) both;
+  }
+  @keyframes wk-neon {
+    0% {
+      opacity: 0;
+    }
+    7% {
+      opacity: 0.7;
+    }
+    10% {
+      opacity: 0;
+    }
+    18% {
+      opacity: 0.5;
+    }
+    21% {
+      opacity: 0.08;
+    }
+    29% {
+      opacity: 0.9;
+    }
+    33% {
+      opacity: 0.25;
+    }
+    41% {
+      opacity: 1;
+    }
+    47% {
+      opacity: 0.6;
+    }
+    51%,
+    100% {
+      opacity: 1;
+    }
+  }
+  /* Then it sweeps the sky. The mark brightens whenever the beam is on the
+     cloud: both run on the same 10s clock from the same start, and the
+     pulse's keyframes were worked out from the sweep's angle. */
+  .lit .sweep {
+    animation: wk-sweep 10s linear 1.5s infinite both;
+  }
+  .lit .sig-pulse {
+    animation: wk-pulse 10s linear 1.5s infinite both;
+  }
+  .ray {
+    position: absolute;
+    inset: 0;
+    display: block;
+    clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0);
+    background: linear-gradient(
+      to top,
+      rgb(var(--light) / 0.45),
+      rgb(var(--light) / 0.14) 55%,
+      rgb(var(--light) / 0.05)
+    );
+  }
+  .pool {
+    position: absolute;
+    left: 50%;
+    bottom: 26%;
+    display: block;
+    width: 300px;
+    height: 150px;
+    margin: 0 0 -75px -150px;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      rgb(255 248 220 / 0.4),
+      rgb(var(--light) / 0.12) 55%,
+      rgb(var(--light) / 0)
+    );
+  }
+  .lamp {
+    position: absolute;
+    left: calc(var(--lx) - 22px);
+    top: calc(var(--ly) - 22px);
+    width: 44px;
+    height: 44px;
+    overflow: visible;
+  }
+  .lamp-stand,
+  .lamp-head {
+    fill: var(--ink);
+    stroke: #8fa0d8;
+    stroke-width: 2.5;
+  }
+  .lamp-glass {
+    fill: #2a3360;
+  }
+  .lamp-glow {
+    fill: rgb(var(--light));
+  }
+
+
+  @keyframes wk-sweep {
+    0% {
+      transform: rotate(0.00deg);
+    }
+    4.17% {
+      transform: rotate(3.29deg);
+    }
+    8.33% {
+      transform: rotate(5.34deg);
+    }
+    12.5% {
+      transform: rotate(6.00deg);
+    }
+    16.67% {
+      transform: rotate(5.23deg);
+    }
+    20.83% {
+      transform: rotate(3.08deg);
+    }
+    25% {
+      transform: rotate(-0.30deg);
+    }
+    29.17% {
+      transform: rotate(-4.69deg);
+    }
+    33.33% {
+      transform: rotate(-9.77deg);
+    }
+    37.5% {
+      transform: rotate(-15.21deg);
+    }
+    41.67% {
+      transform: rotate(-20.64deg);
+    }
+    45.83% {
+      transform: rotate(-25.69deg);
+    }
+    50% {
+      transform: rotate(-30.00deg);
+    }
+    54.17% {
+      transform: rotate(-33.29deg);
+    }
+    58.33% {
+      transform: rotate(-35.34deg);
+    }
+    62.5% {
+      transform: rotate(-36.00deg);
+    }
+    66.67% {
+      transform: rotate(-35.23deg);
+    }
+    70.83% {
+      transform: rotate(-33.08deg);
+    }
+    75% {
+      transform: rotate(-29.70deg);
+    }
+    79.17% {
+      transform: rotate(-25.31deg);
+    }
+    83.33% {
+      transform: rotate(-20.23deg);
+    }
+    87.5% {
+      transform: rotate(-14.79deg);
+    }
+    91.67% {
+      transform: rotate(-9.36deg);
+    }
+    95.83% {
+      transform: rotate(-4.31deg);
+    }
+    100% {
+      transform: rotate(-0.00deg);
+    }
+  }
+  @keyframes wk-pulse {
+    0% {
+      opacity: 1.00;
+    }
+    4.17% {
+      opacity: 0.71;
+    }
+    8.33% {
+      opacity: 0.54;
+    }
+    12.5% {
+      opacity: 0.49;
+    }
+    16.67% {
+      opacity: 0.55;
+    }
+    20.83% {
+      opacity: 0.72;
+    }
+    25% {
+      opacity: 0.97;
+    }
+    29.17% {
+      opacity: 0.59;
+    }
+    33.33% {
+      opacity: 0.24;
+    }
+    37.5% {
+      opacity: 0.14;
+    }
+    41.67% {
+      opacity: 0.14;
+    }
+    45.83% {
+      opacity: 0.14;
+    }
+    50% {
+      opacity: 0.14;
+    }
+    54.17% {
+      opacity: 0.14;
+    }
+    58.33% {
+      opacity: 0.14;
+    }
+    62.5% {
+      opacity: 0.14;
+    }
+    66.67% {
+      opacity: 0.14;
+    }
+    70.83% {
+      opacity: 0.14;
+    }
+    75% {
+      opacity: 0.14;
+    }
+    79.17% {
+      opacity: 0.14;
+    }
+    83.33% {
+      opacity: 0.14;
+    }
+    87.5% {
+      opacity: 0.14;
+    }
+    91.67% {
+      opacity: 0.26;
+    }
+    95.83% {
+      opacity: 0.62;
+    }
+    100% {
+      opacity: 1.00;
+    }
+  }
+
+  /* Content */
+  .intro {
+    min-height: 78svh;
+  }
+  .intro .label {
+    color: var(--ink-2);
   }
   .title {
     margin-top: 10px;
-    font-size: 40px;
-    line-height: 1;
-    letter-spacing: -0.03em;
-  }
-  .track {
-    display: flex;
-    gap: 16px;
-    margin: 0;
-    padding: 0 var(--gutter);
-    list-style: none;
-    animation: travel auto linear both;
-    animation-timeline: --work;
-    animation-range: contain 0% contain 100%;
-  }
-  /* --travel is measured in the script below (how far the last card's right
-     edge, plus the gutter, sits past the screen) and set in px. Keyframe
-     percentages aren't usable here: translateX(%) resolves against the
-     track's own width, and WebKit sizes a flex row by its items' max-content
-     text, not their flex-basis, so the row came out twice as wide and slid
-     every card off screen. */
-  @keyframes travel {
-    to {
-      transform: translateX(var(--travel, 0px));
-    }
-  }
-  .card {
-    position: relative;
-    flex: 0 0 300px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border-radius: 22px;
-    background: #fff;
+    font-size: 58px;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
     color: var(--ink);
   }
-  /* A linked card is clickable as a whole: the title's link stretches over it. */
-  .card a {
-    display: inline-flex;
-    align-items: center;
+  .lede {
+    max-width: 250px;
+    margin: 16px 0 0;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .mug {
+    display: block;
+    width: 92px;
+    height: 92px;
+    margin-top: 18px;
+  }
+  .steam path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+    opacity: 0;
+    animation: wk-steam 2.1s ease-in-out infinite;
+  }
+  .steam path:nth-child(2) {
+    animation-delay: 0.7s;
+  }
+  .steam path:nth-child(3) {
+    animation-delay: 1.4s;
+  }
+  @keyframes wk-steam {
+    0% {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    40% {
+      opacity: 0.55;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+  }
+  .saucer,
+  .cup {
+    fill: #fff;
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+  .handle {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+  .stripe {
+    fill: var(--coral);
+  }
+  .coffee {
+    fill: #6b4430;
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+
+  .group {
+    margin: 0 0 16px;
+    color: var(--coral);
+  }
+  .night-label {
+    color: rgb(var(--light));
+    view-timeline: --night block;
+  }
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .row {
+    position: relative;
+    border-top: 2px solid var(--ink);
+    color: var(--ink);
+  }
+  .row-in {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: end;
+    column-gap: 12px;
+    padding: 22px 0 36px;
+    animation: wk-row auto linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 80%;
+  }
+  @keyframes wk-row {
+    from {
+      opacity: 0;
+      transform: translateY(64px);
+    }
+  }
+  .num {
+    font-size: 96px;
+    line-height: 0.8;
+    letter-spacing: -0.06em;
+    color: transparent;
+    -webkit-text-stroke: 2px var(--ink);
+  }
+  .when {
+    justify-self: end;
+    margin: 0;
+    padding-bottom: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.75;
+  }
+  h3 {
+    grid-column: 1 / -1;
+    margin: 18px 0 10px;
+    font-size: 40px;
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+  }
+  .body {
+    grid-column: 1 / -1;
+    max-width: 34ch;
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .tags {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
     gap: 6px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tags li {
+    padding: 5px 9px;
+    border: 1.5px solid currentColor;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    opacity: 0.8;
+  }
+
+  .night-row {
+    border-top-color: rgb(var(--light) / 0.5);
+    color: #fff;
+  }
+  .night-row .num {
+    -webkit-text-stroke-color: rgb(var(--light));
+  }
+  .night-row .body {
+    color: rgb(255 255 255 / 0.82);
+  }
+  .after-part {
+    padding-bottom: 30svh;
+  }
+
+  /* A linked row is clickable as a whole: the title's link stretches over it. */
+  .linked a {
     color: inherit;
     text-decoration: none;
   }
-  .card a::after {
+  .linked a::after {
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: inherit;
   }
-  .card a:focus-visible {
+  .linked a:focus-visible {
     outline: none;
   }
-  .card a:focus-visible::after {
-    outline: 3px solid var(--coral);
-    outline-offset: -3px;
+  .linked a:focus-visible::after {
+    outline: 3px solid rgb(var(--light));
+    outline-offset: 4px;
   }
-  .out {
-    flex: none;
+  .go {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-left: 8px;
+    border-radius: 50%;
+    background: rgb(var(--light));
+    color: var(--ink);
+    vertical-align: middle;
+    transform: translateY(-4px);
+  }
+  .go svg {
     fill: none;
-    stroke: var(--blue);
+    stroke: currentColor;
     stroke-width: 2.4;
     stroke-linecap: round;
     stroke-linejoin: round;
     transition: transform 0.3s var(--ease-out);
   }
-  .linked .art-box {
-    transition: transform 0.5s var(--ease-spring);
-  }
-  .linked:hover .out {
-    transform: translate(3px, -3px);
-  }
-  .linked:hover .art-box {
-    transform: scale(var(--art-scale, 1)) rotate(-3deg);
-  }
-  .text {
-    padding: 18px;
-  }
-  .text p {
-    font-size: 14px;
-    color: var(--muted);
-  }
-  .tag {
-    margin-bottom: 4px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    text-transform: uppercase;
-    color: var(--blue) !important;
-  }
-  h3 {
-    margin-bottom: 6px;
-    font-family: var(--font-display);
-    font-size: 22px;
-  }
-  .progress {
-    height: 3px;
-  }
-  .progress-fill {
-    height: 100%;
-    background: var(--coral);
-    transform-origin: left;
-    animation: grow-x auto linear both;
-    animation-timeline: --work;
-    animation-range: contain 0% contain 100%;
+  .linked:hover .go svg {
+    transform: translate(2px, -2px);
   }
 
-  /* Illustrations: plain shapes, one recipe per project. */
-  .art {
-    flex: none;
-    display: grid;
-    place-items: center;
-    height: 200px;
-    overflow: hidden;
+  .inter {
+    display: flex;
+    align-items: center;
+    min-height: 75svh;
+    view-timeline: --dusk block;
   }
-  /* Shapes are drawn on a fixed 300 by 200 board, scaled up on desktop. */
-  .art-box {
-    position: relative;
-    width: 300px;
-    height: 200px;
-    transform: scale(var(--art-scale, 1));
+  .inter p {
+    margin: 0;
+    font-size: 52px;
+    line-height: 0.92;
+    letter-spacing: -0.05em;
+    color: #fff;
   }
-  .art span {
-    position: absolute;
+  .inter-line {
     display: block;
+    animation: wk-inter auto linear both;
+    animation-timeline: view();
+    animation-range: entry 20% cover 45%;
   }
-  .art-slides {
-    background: var(--mist);
+  .stamp {
+    margin-bottom: 14px;
+    color: rgb(255 255 255 / 0.75);
+    letter-spacing: 0.04em;
   }
-  .art-slides .a1 {
-    left: 50px;
-    top: 46px;
-    width: 150px;
-    height: 96px;
-    border-radius: 10px;
-    background: #fff;
-    box-shadow: 0 8px 24px rgb(14 21 48 / 0.12);
-    rotate: -8deg;
+  .late {
+    color: rgb(var(--light));
+    animation-range: entry 40% cover 55%;
   }
-  .art-slides .a2 {
-    left: 82px;
-    top: 40px;
-    width: 150px;
-    height: 96px;
-    border-radius: 10px;
-    background: var(--blue);
-    rotate: 4deg;
-    animation-delay: 0.6s;
-  }
-  .art-phone {
-    background: var(--ink-2);
-  }
-  .art-phone .a1 {
-    left: 110px;
-    top: 26px;
-    width: 80px;
-    height: 150px;
-    border: 3px solid #fff;
-    border-radius: 16px;
-  }
-  .art-phone .a3 {
-    left: 124px;
-    top: 48px;
-    width: 52px;
-    height: 20px;
-    border-radius: 5px;
-    background: var(--coral);
-  }
-  .art-lessons {
-    background: var(--coral);
-  }
-  .art-lessons span {
-    left: 70px;
-    height: 14px;
-    border-radius: 7px;
-  }
-  .art-lessons .a1 {
-    top: 50px;
-    width: 160px;
-    background: var(--ink);
-  }
-  .art-lessons .a2 {
-    top: 80px;
-    width: 110px;
-    background: #fff;
-    animation-delay: 0.4s;
-  }
-  .art-lessons .a3 {
-    top: 110px;
-    width: 136px;
-    background: var(--ink);
-  }
-  .art-note {
-    background: var(--blue);
-  }
-  .art-note .a1 {
-    left: 92px;
-    top: 34px;
-    width: 116px;
-    height: 128px;
-    border-radius: 12px;
-    background: #fff;
-  }
-  .art-note .a3 {
-    left: 108px;
-    top: 56px;
-    width: 70px;
-    height: 8px;
-    border-radius: 4px;
-    background: var(--ink);
-    box-shadow: 0 18px 0 0 var(--line);
+  @keyframes wk-inter {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
   }
 
-  /* Desktop: bigger cards, so the row is wider than the screen and still travels. */
+  /* Desktop: a wider sky, and each row as three columns. */
   @media (min-width: 1024px) {
-    .pin {
-      gap: 36px;
+    .work {
+      --lx: 90px;
+      --ly: calc(100svh - 60px);
+      --sx: 74vw;
+      --sy: 24svh;
+    }
+    .content {
+      padding-top: 160px;
+    }
+    .sun-day {
+      right: 12vw;
+      width: 150px;
+      height: 150px;
+    }
+    .cloud {
+      left: calc(var(--sx) - 190px);
+      top: calc(var(--sy) - 140px);
+      width: 380px;
+      height: 280px;
+    }
+    .sig {
+      width: 240px;
+      height: 144px;
+      margin: -72px 0 0 -120px;
+    }
+    .aim {
+      left: calc(var(--lx) - 120px);
+      width: 240px;
+    }
+    .pool {
+      width: 460px;
+      height: 220px;
+      margin: 0 0 -110px -230px;
+    }
+    .lamp {
+      left: calc(var(--lx) - 32px);
+      top: calc(var(--ly) - 32px);
+      width: 64px;
+      height: 64px;
     }
     .title {
-      font-size: clamp(56px, 5.4vw, 88px);
-      line-height: 0.95;
+      font-size: clamp(72px, 8vw, 140px);
     }
-    .track {
-      gap: 24px;
+    .lede {
+      max-width: 380px;
+      font-size: 19px;
     }
-    .card {
-      --art-scale: 1.45;
-      flex-basis: clamp(380px, 38vw, 600px);
-      border-radius: 30px;
+    .mug {
+      width: 120px;
+      height: 120px;
     }
-    .art {
-      height: 300px;
+    .row-in {
+      grid-template-columns: 220px 1fr 300px;
+      align-items: start;
+      padding: 34px 0 48px;
     }
-    .text {
-      padding: 28px 30px 32px;
-    }
-    .text p {
-      font-size: 16px;
+    .num {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+      font-size: 150px;
     }
     h3 {
-      font-size: 30px;
+      grid-column: 2;
+      grid-row: 1;
+      margin: 0 0 14px;
+      font-size: clamp(44px, 4.4vw, 72px);
+    }
+    .body {
+      grid-column: 2;
+      grid-row: 2;
+      font-size: 18px;
+    }
+    .when {
+      grid-column: 3;
+      grid-row: 1;
+      padding: 10px 0 0;
+    }
+    .tags {
+      grid-column: 3;
+      grid-row: 2;
+      justify-content: flex-end;
+      margin: 0;
+    }
+    .inter p {
+      font-size: clamp(64px, 8vw, 140px);
     }
   }
 
-  /* Without scroll timelines: a normal section with a swipeable row. */
-  @supports not (animation-timeline: view()) {
-    .stage {
-      height: auto;
-    }
-    .pin {
-      position: relative;
-      height: auto;
-      padding: 80px 0;
-    }
-    .track {
-      width: auto;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-    }
-    .card {
-      scroll-snap-align: start;
-    }
-    .hint,
-    .progress {
+  /* Without scroll timelines (or without timeline-scope, which the sky
+     needs), or with reduced motion: no moving sky. The day part sits on the
+     morning colour and the after-hours part on a full-width night band. */
+  @supports not ((animation-timeline: view()) and (timeline-scope: --a)) {
+    .layer {
       display: none;
+    }
+    .work {
+      background: #fff1da;
+    }
+    .after-part {
+      margin-top: 80px;
+      background: #0b1230;
+      box-shadow: 0 0 0 100vmax #0b1230;
+      clip-path: inset(0 -100vmax);
+    }
+    .inter {
+      min-height: 0;
+      padding: 100px 0 60px;
+    }
+    .intro {
+      min-height: 0;
+      padding-bottom: 80px;
+    }
+    .after-part {
+      padding-bottom: 80px;
+    }
+    .inter-line,
+    .row-in {
+      animation: none;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .stage {
-      height: auto;
-    }
-    .pin {
-      position: relative;
-      height: auto;
-      padding: 80px 0;
-    }
-    .track {
-      width: auto;
-      overflow-x: auto;
-    }
-    .hint,
-    .progress {
+    .layer {
       display: none;
+    }
+    .work {
+      background: #fff1da;
+    }
+    .after-part {
+      margin-top: 80px;
+      background: #0b1230;
+      box-shadow: 0 0 0 100vmax #0b1230;
+      clip-path: inset(0 -100vmax);
+    }
+    .inter {
+      min-height: 0;
+      padding: 100px 0 60px;
+    }
+    .intro {
+      min-height: 0;
+      padding-bottom: 80px;
+    }
+    .after-part {
+      padding-bottom: 80px;
     }
   }
 </style>

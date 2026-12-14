@@ -119,21 +119,46 @@ export const career: ReadonlyArray<{
   },
 ];
 
-export type ArtKind = 'slides' | 'phone' | 'lessons' | 'note';
-
-export const work: ReadonlyArray<{ title: string; body: string; art: ArtKind; tag?: string; url?: string }> = [
+// Selected work runs one day: the TAM projects by day, my own after hours.
+export const work: ReadonlyArray<{
+  title: string;
+  body: string;
+  when: string;
+  tags: ReadonlyArray<string>;
+  night?: boolean;
+  url?: string;
+}> = [
   {
     title: 'AI knowledge suite',
     body: "RAG, document and slide generation, with guardrails that keep decks on each client's template.",
-    art: 'slides',
+    when: 'TAM · 2025 → now',
+    tags: ['RAG', 'Agents', 'Evals'],
   },
-  { title: 'ALJ Finance super app', body: 'Leading the team building a consumer super app.', art: 'phone' },
-  { title: 'Green Riyadh LMS', body: 'The learning platform behind the Green Riyadh programme.', art: 'lessons' },
+  {
+    title: 'ALJ Finance super app',
+    body: 'Leading the team building a consumer super app.',
+    when: 'TAM · 2025 → now',
+    tags: ['Team lead', 'Mobile', 'Fintech'],
+  },
+  {
+    title: 'Green Riyadh LMS',
+    body: 'The learning platform behind the Green Riyadh programme.',
+    when: 'TAM · 2024 – 2025',
+    tags: ['Django', 'Vue.js'],
+  },
   {
     title: 'Web Notes',
-    tag: 'After hours',
     body: 'Offline-first notes on Cloudflare Workers, synced through Google Drive, with an MCP server Claude can use.',
-    art: 'note',
+    when: 'After hours · 2026',
+    tags: ['Workers', 'MCP', 'PWA'],
+    night: true,
     url: 'https://notes.islamnwishy.com',
+  },
+  {
+    title: 'This site',
+    body: 'Astro, scroll-driven CSS and a hand-written physics solver for the falling digits.',
+    when: 'After hours · 2026',
+    tags: ['Astro', 'Physics', 'CSS'],
+    night: true,
   },
 ];
