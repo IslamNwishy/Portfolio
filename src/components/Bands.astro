@@ -1,0 +1,102 @@
+---
+// Two tilted bands of the stack that page scroll pushes in opposite directions.
+import { stack } from '../data/site';
+
+const items = [...stack, ...stack];
+---
+
+<section class="bands" aria-label="Stack">
+  <div class="band band-blue">
+    <div class="track sd to-left">
+      {
+        items.map((item, i) => (
+          <>
+            <span aria-hidden={i >= stack.length ? 'true' : undefined}>{item}</span>
+            <span class="sep" aria-hidden="true">✳</span>
+          </>
+        ))
+      }
+    </div>
+  </div>
+  <div class="band band-night" aria-hidden="true">
+    <div class="track sd to-right">
+      {
+        items.map((item) => (
+          <>
+            <span>{item}</span>
+            <span class="sep">✳</span>
+          </>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .bands {
+    position: relative;
+    z-index: 1;
+    margin-top: -36px;
+    padding: 70px 0 80px;
+    display: grid;
+    gap: 30px;
+    overflow: hidden;
+    background: var(--paper);
+    border-radius: 36px 36px 0 0;
+  }
+  .band {
+    margin-inline: -40px;
+    padding: 16px 0;
+    overflow: hidden;
+  }
+  .band-blue {
+    background: var(--blue);
+    color: #fff;
+    transform: rotate(-5deg);
+  }
+  .band-blue .sep {
+    color: var(--coral-soft);
+  }
+  .band-night {
+    background: var(--ink);
+    color: var(--coral);
+    transform: rotate(4deg);
+  }
+  .band-night .sep {
+    color: #fff;
+  }
+  .track {
+    display: flex;
+    gap: 26px;
+    width: max-content;
+    white-space: nowrap;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(30px, 4vw, 48px);
+    text-transform: uppercase;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+  .to-left {
+    animation-name: push-left;
+  }
+  .to-right {
+    animation-name: push-right;
+  }
+  @keyframes push-left {
+    to {
+      transform: translateX(-46%);
+    }
+  }
+  @keyframes push-right {
+    from {
+      transform: translateX(-46%);
+    }
+    to {
+      transform: none;
+    }
+  }
+</style>

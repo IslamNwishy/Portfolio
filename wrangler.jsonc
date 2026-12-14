@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "portfolio",
+  "compatibility_date": "2026-12-01",
+  // Static assets only: no Worker script, so requests never invoke billable compute.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  },
+  // Attaches islamnwishy.com to this Worker on deploy. The apex must not already
+  // have an A, AAAA or CNAME record, or the deploy fails.
+  "routes": [{ "pattern": "islamnwishy.com", "custom_domain": true }],
+  "workers_dev": true
+}

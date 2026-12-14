@@ -1,0 +1,117 @@
+---
+// The headline number is tied to scroll position: it counts up as it enters
+// and back down if you scroll away.
+import { headline } from '../data/site';
+---
+
+<section class="numbers wrap" id="numbers" data-section="2" aria-labelledby="numbers-title">
+  <p class="label" id="numbers-title">02 · By the numbers</p>
+  <p class="big display sd"><span class="sr-only">{headline.value}{headline.suffix}</span></p>
+  <p class="caption">{headline.caption}</p>
+  <div class="stats">
+    {
+      headline.stats.map((stat) => (
+        <div>
+          <div class:list={['rule', 'sd', stat.accent]} />
+          <div class="stat-value">{stat.value}</div>
+          <div class="stat-label">{stat.label}</div>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .numbers {
+    padding-top: 40px;
+    padding-bottom: 120px;
+  }
+  .big {
+    margin-top: 10px;
+    font-size: clamp(150px, 30vw, 300px);
+    line-height: 0.9;
+    letter-spacing: -0.06em;
+    color: transparent;
+    -webkit-text-stroke: 2px var(--ink);
+    background: linear-gradient(90deg, var(--blue) 50%, transparent 50%) 100% 0 / 200% 100% no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    counter-reset: n var(--n);
+    animation:
+      count-46 auto linear both,
+      fill-in auto linear both;
+    animation-timeline: view(), view();
+    animation-range: entry 30% cover 55%;
+  }
+  .big::after {
+    content: counter(n) '%' / '';
+  }
+  @keyframes count-46 {
+    from {
+      --n: 0;
+    }
+    to {
+      --n: 46;
+    }
+  }
+  @keyframes fill-in {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0 0;
+    }
+  }
+  /* Static fallback shows the final state. */
+  @supports not (animation-timeline: view()) {
+    .big {
+      --n: 46;
+      background-position: 0 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .big {
+      --n: 46;
+      background-position: 0 0;
+    }
+  }
+
+  .caption {
+    margin-top: 10px;
+    max-width: 300px;
+    font-size: 16px;
+    color: var(--ink-2);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 40px;
+    max-width: 640px;
+  }
+  .rule {
+    height: 3px;
+    transform-origin: left;
+    animation: grow-x auto linear both;
+    animation-timeline: view();
+    animation-range: entry 40% cover 50%;
+  }
+  .rule.ink {
+    background: var(--ink);
+  }
+  .rule.coral {
+    background: var(--coral);
+  }
+  .stat-value {
+    padding-top: 12px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 44px;
+    letter-spacing: -0.03em;
+  }
+  .stat-label {
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+</style>

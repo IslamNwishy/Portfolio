@@ -1,0 +1,127 @@
+---
+// Coral section that continues the flooded hero. Words ink in as they cross
+// the screen, the photo drifts at its own speed, the badge turns with the page.
+import { site } from '../data/site';
+
+const words = site.about.split(' ');
+---
+
+<section class="about" id="about" data-section="1" aria-labelledby="about-title">
+  <div class="wrap">
+    <h2 id="about-title" class="sr-only">What I do</h2>
+    <p class="statement">
+      {
+        words.map((word) => (
+          <>
+            <span class="word sd">{word}</span>{' '}
+          </>
+        ))
+      }
+    </p>
+    <div class="media">
+      <div class="photo sd" data-picture-slot>Photo</div>
+      <div class="badge" role="img" aria-label="Open to remote work">
+        <svg class="ring sd" viewBox="0 0 140 140" aria-hidden="true">
+          <defs><path id="badge-ring" d="M70,70 m-52,0 a52,52 0 1,1 104,0 a52,52 0 1,1 -104,0"></path></defs>
+          <text><textPath href="#badge-ring">OPEN TO REMOTE · OPEN TO REMOTE ·</textPath></text>
+        </svg>
+        <svg class="arrow" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 17L17 7M9 7h8v8"></path>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .about {
+    background: var(--coral);
+    padding: 40px 0 120px;
+  }
+  .statement {
+    max-width: 24ch;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(29px, 4.4vw, 56px);
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+  }
+  .word {
+    animation: ink auto linear both;
+    animation-timeline: view();
+    animation-range: cover 12% cover 40%;
+  }
+  @keyframes ink {
+    from {
+      opacity: 0.16;
+    }
+  }
+
+  .media {
+    position: relative;
+    margin-top: 44px;
+    height: 300px;
+    max-width: 560px;
+  }
+  .photo {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 220px;
+    height: 275px;
+    display: grid;
+    place-items: center;
+    background: var(--paper);
+    color: var(--muted);
+    font-size: 13px;
+    animation: drift auto linear both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+  @keyframes drift {
+    from {
+      transform: translateY(70px);
+    }
+    to {
+      transform: translateY(-70px);
+    }
+  }
+  .badge {
+    position: absolute;
+    left: min(214px, calc(100% - 146px));
+    top: 120px;
+    width: 140px;
+    height: 140px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+  .badge > svg {
+    grid-area: 1 / 1;
+  }
+  .ring {
+    width: 140px;
+    height: 140px;
+    animation: turn auto linear both;
+    animation-timeline: scroll(root);
+  }
+  .ring text {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 3px;
+    fill: #fff;
+  }
+  .arrow {
+    fill: none;
+    stroke: var(--coral);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  @keyframes turn {
+    to {
+      transform: rotate(900deg);
+    }
+  }
+</style>

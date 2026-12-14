@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import Intro from '../components/Intro.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import About from '../components/About.astro';
+import Bands from '../components/Bands.astro';
+import Numbers from '../components/Numbers.astro';
+import Career from '../components/Career.astro';
+import Work from '../components/Work.astro';
+import Contact from '../components/Contact.astro';
+---
+
+<Base>
+  <Intro />
+  <Header />
+  <main>
+    <Hero />
+    <About />
+    <Bands />
+    <Numbers />
+    <Career />
+    <Work />
+    <Contact />
+  </main>
+</Base>
+
+<script>
+  import '../scripts/page';
+</script>

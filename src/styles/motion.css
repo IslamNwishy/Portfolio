@@ -1,0 +1,104 @@
+/*
+ * Motion system.
+ * - Load animations: plain keyframes with delays relative to --t0.
+ * - Scroll animations: elements with .sd use CSS scroll-driven animations
+ *   (animation-timeline). Components write `animation: name auto linear both`
+ *   (auto duration) and then the timeline. .sd marks them so they can be
+ *   switched off as a group where scroll timelines aren't supported.
+ * - Load and scroll animations always live on different elements, because
+ *   one element can only run one transform animation at a time.
+ * Only transform and opacity animate, so everything stays on the compositor.
+ */
+
+@property --n {
+  syntax: '<integer>';
+  initial-value: 0;
+  inherits: false;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes letter-up {
+  from {
+    transform: translateY(118%) rotate(16deg);
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(115%);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.04);
+  }
+}
+@keyframes floaty {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes cue {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+  51% {
+    transform: scaleY(1);
+    transform-origin: bottom;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(108%);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.fade-up {
+  animation: fade-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.floaty {
+  animation: floaty 4s ease-in-out infinite;
+}
+
+@supports not (animation-timeline: view()) {
+  .sd {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

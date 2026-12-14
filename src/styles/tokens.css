@@ -1,0 +1,37 @@
+:root {
+  --paper: #f3f5f9;
+  --ink: #0e1530;
+  --ink-2: #26304d;
+  --muted: #4a5470;
+  --line: #d5dbe7;
+  --mist: #e4e9f4;
+  --blue: #2f4db3;
+  --coral: #ff5a36;
+  --coral-soft: #ff8a6e;
+  --night-muted: #9aa6c8;
+
+  --font-display: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+
+  --gutter: 20px;
+  --wrap: 1100px;
+
+  --ease-out: cubic-bezier(0.2, 0.9, 0.1, 1);
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.4, 1);
+  --ease-wipe: cubic-bezier(0.8, 0, 0.2, 1);
+
+  /* When the hero starts its entrance. 0s once the intro has played this session. */
+  --t0: 1.2s;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 40px;
+  }
+}
+
+:root[data-intro='seen'],
+:root[data-intro='skip'] {
+  --t0: 0s;
+}

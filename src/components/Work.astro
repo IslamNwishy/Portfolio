@@ -1,0 +1,269 @@
+---
+// Vertical scroll drives a horizontal track: the section pins and the cards
+// slide sideways until the last one is in view.
+import { work, type ArtKind } from '../data/site';
+
+const artClass: Record<ArtKind, string> = {
+  slides: 'art-slides',
+  phone: 'art-phone',
+  lessons: 'art-lessons',
+  note: 'art-note',
+};
+---
+
+<div class="stage" id="work" data-section="4">
+  <section class="pin" aria-labelledby="work-title">
+    <div class="head wrap">
+      <div>
+        <p class="label">04 · Work</p>
+        <h2 class="title display" id="work-title">Selected<br />work</h2>
+      </div>
+      <span class="label hint" aria-hidden="true">Scroll ↓ moves →</span>
+    </div>
+    <ul class="track sd">
+      {
+        work.map((item) => (
+          <li class="card">
+            <div class:list={['art', artClass[item.art]]} aria-hidden="true">
+              <span class="a1 floaty" />
+              <span class="a2 floaty" />
+              <span class="a3" />
+            </div>
+            <div class="text">
+              {item.tag && <p class="tag">{item.tag}</p>}
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="progress wrap" aria-hidden="true"><div class="progress-fill sd"></div></div>
+  </section>
+</div>
+
+<style>
+  .stage {
+    height: 260svh;
+    view-timeline: --work block;
+  }
+  .pin {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 24px;
+    background: var(--ink);
+    color: #fff;
+    container-type: inline-size;
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+  }
+  .label {
+    color: var(--night-muted);
+  }
+  .title {
+    margin-top: 10px;
+    font-size: 40px;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .track {
+    display: flex;
+    gap: 16px;
+    width: max-content;
+    margin: 0;
+    padding: 0 var(--gutter);
+    list-style: none;
+    animation: travel auto linear both;
+    animation-timeline: --work;
+    animation-range: contain 0% contain 100%;
+  }
+  /* Moves exactly as far as the track overflows; not at all if it already fits. */
+  @keyframes travel {
+    to {
+      transform: translateX(min(0px, calc(100cqw - 100%)));
+    }
+  }
+  .card {
+    flex: 0 0 300px;
+    overflow: hidden;
+    border-radius: 22px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .text {
+    padding: 18px;
+  }
+  .text p {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .tag {
+    margin-bottom: 4px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    color: var(--blue) !important;
+  }
+  h3 {
+    margin-bottom: 6px;
+    font-family: var(--font-display);
+    font-size: 22px;
+  }
+  .progress {
+    height: 3px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--coral);
+    transform-origin: left;
+    animation: grow-x auto linear both;
+    animation-timeline: --work;
+    animation-range: contain 0% contain 100%;
+  }
+
+  /* Illustrations: plain shapes, one recipe per project. */
+  .art {
+    position: relative;
+    height: 200px;
+  }
+  .art span {
+    position: absolute;
+    display: block;
+  }
+  .art-slides {
+    background: var(--mist);
+  }
+  .art-slides .a1 {
+    left: 50px;
+    top: 46px;
+    width: 150px;
+    height: 96px;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(14 21 48 / 0.12);
+    rotate: -8deg;
+  }
+  .art-slides .a2 {
+    left: 82px;
+    top: 40px;
+    width: 150px;
+    height: 96px;
+    border-radius: 10px;
+    background: var(--blue);
+    rotate: 4deg;
+    animation-delay: 0.6s;
+  }
+  .art-phone {
+    background: var(--ink-2);
+  }
+  .art-phone .a1 {
+    left: 110px;
+    top: 26px;
+    width: 80px;
+    height: 150px;
+    border: 3px solid #fff;
+    border-radius: 16px;
+  }
+  .art-phone .a3 {
+    left: 124px;
+    top: 48px;
+    width: 52px;
+    height: 20px;
+    border-radius: 5px;
+    background: var(--coral);
+  }
+  .art-lessons {
+    background: var(--coral);
+  }
+  .art-lessons span {
+    left: 70px;
+    height: 14px;
+    border-radius: 7px;
+  }
+  .art-lessons .a1 {
+    top: 50px;
+    width: 160px;
+    background: var(--ink);
+  }
+  .art-lessons .a2 {
+    top: 80px;
+    width: 110px;
+    background: #fff;
+    animation-delay: 0.4s;
+  }
+  .art-lessons .a3 {
+    top: 110px;
+    width: 136px;
+    background: var(--ink);
+  }
+  .art-note {
+    background: var(--blue);
+  }
+  .art-note .a1 {
+    left: 92px;
+    top: 34px;
+    width: 116px;
+    height: 128px;
+    border-radius: 12px;
+    background: #fff;
+  }
+  .art-note .a3 {
+    left: 108px;
+    top: 56px;
+    width: 70px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--ink);
+    box-shadow: 0 18px 0 0 var(--line);
+  }
+
+  /* Without scroll timelines: a normal section with a swipeable row. */
+  @supports not (animation-timeline: view()) {
+    .stage {
+      height: auto;
+    }
+    .pin {
+      position: relative;
+      height: auto;
+      padding: 80px 0;
+    }
+    .track {
+      width: auto;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+    }
+    .card {
+      scroll-snap-align: start;
+    }
+    .hint,
+    .progress {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stage {
+      height: auto;
+    }
+    .pin {
+      position: relative;
+      height: auto;
+      padding: 80px 0;
+    }
+    .track {
+      width: auto;
+      overflow-x: auto;
+    }
+    .hint,
+    .progress {
+      display: none;
+    }
+  }
+</style>

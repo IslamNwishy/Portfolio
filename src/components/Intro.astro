@@ -1,0 +1,149 @@
+---
+// One-shot loader: counter to 100, I.N square draws, four blue bars wipe up.
+// Plays once per session (see Base.astro); tap to skip.
+---
+
+<!-- Inline and blocking on purpose: runs before the overlay paints, so a repeat visit never flashes it. -->
+<script is:inline>
+  try {
+    if (sessionStorage.getItem('intro-seen')) document.documentElement.dataset.intro = 'seen';
+    else sessionStorage.setItem('intro-seen', '1');
+  } catch {}
+</script>
+
+<div class="intro" data-intro-overlay aria-hidden="true">
+  <div class="bar" style="--i: 0"></div>
+  <div class="bar" style="--i: 1"></div>
+  <div class="bar" style="--i: 2"></div>
+  <div class="bar" style="--i: 3"></div>
+  <div class="content">
+    <div class="row label-row"><span>islamnwishy.com</span><span>Loading · tap to skip</span></div>
+    <svg class="mark" width="96" height="96" viewBox="0 0 96 96">
+      <rect x="2" y="2" width="92" height="92" fill="none" stroke="currentColor" stroke-width="2.5"></rect>
+      <text x="48" y="57" text-anchor="middle" fill="currentColor">I.N</text>
+    </svg>
+    <div class="row">
+      <span class="count"><span class="num"></span><small>%</small></span>
+      <span class="label-row">Cairo · Remote</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .intro {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    cursor: pointer;
+    color: #fff;
+    font-family: var(--font-mono);
+    animation: gone 0s linear 2.1s both;
+  }
+  .bar {
+    flex: 1;
+    background: var(--blue);
+    animation: wipe 0.75s var(--ease-wipe) calc(1.2s + var(--i) * 0.07s) both;
+  }
+  .content {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    padding: 24px var(--gutter) 30px;
+    animation: out 0.3s ease-in 1.05s both;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .label-row {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .mark {
+    align-self: center;
+  }
+  .mark rect {
+    stroke-dasharray: 368;
+    animation: draw 1s cubic-bezier(0.6, 0, 0.2, 1) both;
+  }
+  .mark text {
+    font-family: var(--font-mono);
+    font-size: 26px;
+    font-weight: 700;
+  }
+  .count {
+    font-size: 72px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .count small {
+    font-size: 32px;
+  }
+  .num {
+    counter-reset: n var(--n);
+    animation: count 1.1s cubic-bezier(0.5, 0, 0.2, 1) both;
+  }
+  .num::after {
+    content: counter(n);
+  }
+
+  :global([data-intro='seen']) .intro {
+    display: none;
+  }
+  :global([data-intro='skip']) .intro {
+    animation: skip 0.25s ease-out both;
+    pointer-events: none;
+  }
+
+  @keyframes count {
+    from {
+      --n: 0;
+    }
+    to {
+      --n: 100;
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 368;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes out {
+    to {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  @keyframes wipe {
+    to {
+      transform: translateY(-101%);
+    }
+  }
+  @keyframes gone {
+    to {
+      visibility: hidden;
+      pointer-events: none;
+    }
+  }
+  @keyframes skip {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .intro {
+      display: none;
+    }
+  }
+</style>
