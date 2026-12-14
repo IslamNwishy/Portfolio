@@ -14,12 +14,18 @@ export const site = {
   education: 'B.Sc. Computer Science, The American University in Cairo · Arabic and English',
 } as const;
 
-export const links = {
+export const links: {
+  email: string;
+  linkedin: string;
+  github: string;
+  /** Public Google Drive link to the CV. The CV link is hidden while this is null. */
+  cv: string | null;
+} = {
   email: 'mailto:islamnwishy@gmail.com',
   linkedin: 'https://www.linkedin.com/in/islamnwishy/',
   github: 'https://github.com/IslamNwishy',
-  cv: '/cv.pdf',
-} as const;
+  cv: null,
+};
 
 export const stack = [
   'Agent harnesses',

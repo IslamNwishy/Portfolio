@@ -14,7 +14,7 @@ import { links, site } from '../data/site';
   <nav class="links" aria-label="Elsewhere">
     <a href={links.linkedin} rel="me noopener" target="_blank">LinkedIn</a>
     <a href={links.github} rel="me noopener" target="_blank">GitHub</a>
-    <a href={links.cv} type="application/pdf" target="_blank">CV (PDF)</a>
+    {links.cv && <a href={links.cv} rel="noopener" target="_blank">CV</a>}
   </nav>
   <p class="sign display" aria-hidden="true">ISLAM</p>
   <p class="meta">{site.education}</p>
