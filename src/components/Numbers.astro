@@ -12,7 +12,7 @@ const ones = steps.map((i) => String(i % 10));
 
 <section class="numbers wrap" id="numbers" data-section="2" aria-labelledby="numbers-title">
   <p class="label" id="numbers-title">02 · By the numbers</p>
-  <p class="big display" style={`--steps: ${n}`}>
+  <p class="big display" style={`--steps: ${n}; --frames: ${n + 1}`}>
     <span class="sr-only">{headline.value}{headline.suffix}</span>
     {
       ['outline', 'fill'].map((layer) => (
@@ -81,7 +81,10 @@ const ones = steps.map((i) => String(i % 10));
   .strip {
     display: flex;
     flex-direction: column;
-    animation: roll auto steps(var(--steps), jump-none) both;
+    /* jump-none with N frames lands on N evenly spaced values, 0 to 1, so it
+       needs one frame per glyph (steps + 1). With steps(46) each step would be
+       46/45 em and the strip drifts half a digit out of the window by 23. */
+    animation: roll auto steps(var(--frames), jump-none) both;
     animation-timeline: --count;
     animation-range: entry 30% cover 55%;
   }

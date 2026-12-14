@@ -37,7 +37,9 @@ const words = site.about.split(' ');
       <div class="badge" role="img" aria-label="Open to remote work">
         <svg class="ring sd" viewBox="0 0 140 140" aria-hidden="true">
           <defs><path id="badge-ring" d="M70,70 m-52,0 a52,52 0 1,1 104,0 a52,52 0 1,1 -104,0"></path></defs>
-          <text><textPath href="#badge-ring">OPEN TO REMOTE · OPEN TO REMOTE ·</textPath></text>
+          <!-- The ring is 2π·52 ≈ 327 long. textLength spreads the letters to just
+               under that so the end never runs into the start. -->
+          <text><textPath href="#badge-ring" textLength="318" lengthAdjust="spacing">OPEN TO REMOTE · OPEN TO REMOTE ·</textPath></text>
         </svg>
         <svg class="arrow" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M7 17L17 7M9 7h8v8"></path>
