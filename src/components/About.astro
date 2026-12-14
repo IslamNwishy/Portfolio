@@ -1,6 +1,8 @@
 ---
 // Coral section that continues the flooded hero. Words ink in as they cross
 // the screen, the photo drifts at its own speed, the badge turns with the page.
+import { Picture } from 'astro:assets';
+import portrait from '../assets/portrait.jpg';
 import { site } from '../data/site';
 
 const words = site.about.split(' ');
@@ -19,7 +21,19 @@ const words = site.about.split(' ');
       }
     </p>
     <div class="media">
-      <div class="photo sd" data-picture-slot>Photo</div>
+      <div class="photo sd">
+        <Picture
+          src={portrait}
+          alt={`Portrait of ${site.name}`}
+          formats={['avif', 'webp']}
+          fallbackFormat="jpg"
+          widths={[440, 720, 1080]}
+          sizes="(min-width: 768px) 360px, 220px"
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="curtain sd" aria-hidden="true"></span>
+      </div>
       <div class="badge" role="img" aria-label="Open to remote work">
         <svg class="ring sd" viewBox="0 0 140 140" aria-hidden="true">
           <defs><path id="badge-ring" d="M70,70 m-52,0 a52,52 0 1,1 104,0 a52,52 0 1,1 -104,0"></path></defs>
@@ -58,25 +72,64 @@ const words = site.about.split(' ');
   }
 
   .media {
+    --photo-w: 220px;
     position: relative;
     margin-top: 44px;
-    height: 300px;
+    height: calc(var(--photo-w) * 1.25 + 30px);
     max-width: 560px;
+  }
+  @media (min-width: 768px) {
+    .media {
+      --photo-w: 360px;
+    }
   }
   .photo {
     position: absolute;
     left: 0;
     top: 0;
-    width: 220px;
-    height: 275px;
-    display: grid;
-    place-items: center;
-    background: var(--paper);
-    color: var(--muted);
-    font-size: 13px;
+    width: var(--photo-w);
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--ink);
     animation: drift auto linear both;
     animation-timeline: view();
     animation-range: cover 0% cover 100%;
+  }
+  .photo :global(picture) {
+    display: block;
+    height: 100%;
+  }
+  .photo :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Ink panel that lifts off the photo as it scrolls into view. */
+  .curtain {
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    transform-origin: top;
+    animation: unveil auto linear both;
+    animation-timeline: view();
+    animation-range: entry 10% cover 40%;
+  }
+  @keyframes unveil {
+    to {
+      transform: scaleY(0);
+    }
+  }
+  @supports not (animation-timeline: view()) {
+    .curtain {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .curtain {
+      display: none;
+    }
   }
   @keyframes drift {
     from {
@@ -88,8 +141,8 @@ const words = site.about.split(' ');
   }
   .badge {
     position: absolute;
-    left: min(214px, calc(100% - 146px));
-    top: 120px;
+    left: min(calc(var(--photo-w) - 6px), calc(100% - 146px));
+    top: calc(var(--photo-w) * 0.55);
     width: 140px;
     height: 140px;
     display: grid;
