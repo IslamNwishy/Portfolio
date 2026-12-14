@@ -1,28 +1,23 @@
 ---
-// The headline number is tied to scroll position: it rolls up digit by digit
-// as it enters and back down if you scroll away. Each digit is a strip of
-// glyphs moved with transform, so it counts the same in every browser.
+// The headline number counts up with NumberFlow when the section comes into
+// view. Two copies sit on top of each other: an outline, and a blue fill that
+// wipes in from the left while the digits spin.
+import { renderInnerHTML } from 'number-flow';
 import { headline } from '../data/site';
 
-const n = headline.value;
-const steps = Array.from({ length: n + 1 }, (_, i) => i);
-const tens = steps.map((i) => (i < 10 ? '\u00a0' : String(Math.floor(i / 10))));
-const ones = steps.map((i) => String(i % 10));
+// Server-render the final value so the number is right before any script
+// runs; the script rolls it back to 0 if the section is still below the fold.
+const flow = renderInnerHTML(headline.value);
 ---
 
 <section class="numbers wrap" id="numbers" data-section="2" aria-labelledby="numbers-title">
   <p class="label" id="numbers-title">02 · By the numbers</p>
-  <p class="big display" style={`--steps: ${n}; --frames: ${n + 1}`}>
+  <p class="big display" data-count={headline.value}>
     <span class="sr-only">{headline.value}{headline.suffix}</span>
     {
       ['outline', 'fill'].map((layer) => (
-        <span class:list={['layer', layer, { sd: layer === 'fill' }]} aria-hidden="true">
-          <span class="digit">
-            <span class="strip sd">{tens.map((d) => <span>{d}</span>)}</span>
-          </span>
-          <span class="digit">
-            <span class="strip sd">{ones.map((d) => <span>{d}</span>)}</span>
-          </span>
+        <span class:list={['layer', layer]} aria-hidden="true">
+          <number-flow set:html={flow} />
           <span>{headline.suffix}</span>
         </span>
       ))
@@ -42,6 +37,52 @@ const ones = steps.map((i) => String(i % 10));
   </div>
 </section>
 
+<script>
+  // Side-effect import: registers the <number-flow> element.
+  import 'number-flow';
+  import type NumberFlow from 'number-flow';
+
+  const DURATION = 1400;
+  const easing = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
+  for (const big of document.querySelectorAll<HTMLElement>('.big[data-count]')) {
+    const target = Number(big.dataset.count);
+    const flows = [...big.querySelectorAll<NumberFlow>('number-flow')];
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    for (const flow of flows) {
+      flow.transformTiming = { duration: DURATION, easing };
+      flow.spinTiming = { duration: DURATION, easing };
+      flow.trend = 1;
+    }
+
+    // Already on screen at load, or no motion wanted: leave the final value.
+    if (reduced || big.getBoundingClientRect().top < innerHeight) {
+      big.classList.add('is-counted');
+      continue;
+    }
+
+    // Roll back to 0 without animating, then count up once it scrolls in.
+    for (const flow of flows) {
+      flow.animated = false;
+      flow.update(0);
+      flow.animated = true;
+    }
+    big.style.setProperty('--count-ms', `${DURATION}ms`);
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        io.disconnect();
+        big.classList.add('is-counted');
+        for (const flow of flows) flow.update(target);
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(big);
+  }
+</script>
+
 <style>
   .numbers {
     padding-top: 40px;
@@ -53,64 +94,32 @@ const ones = steps.map((i) => String(i % 10));
     font-size: clamp(150px, 30vw, 300px);
     line-height: 1;
     letter-spacing: -0.06em;
-    view-timeline: --count block;
   }
   .layer {
     display: flex;
+    align-items: baseline;
+  }
+  number-flow {
+    /* Let the glyph tops and tails fade, not clip. */
+    --number-flow-mask-height: 0.15em;
+    font-variant-numeric: tabular-nums;
   }
   .outline {
     color: transparent;
     -webkit-text-stroke: 2px var(--ink);
   }
-  /* The blue copy sits on the outline and is wiped in from the left. */
+  /* The blue copy sits on the outline and is wiped in from the left while
+     the digits count, on the same duration and easing. */
   .fill {
     position: absolute;
     inset: 0;
     color: var(--blue);
     -webkit-text-stroke: 2px var(--ink);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path var(--count-ms, 0ms) cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .is-counted .fill {
     clip-path: inset(0 0 0 0);
-    animation: fill-in auto linear both;
-    animation-timeline: --count;
-    animation-range: entry 30% cover 55%;
-  }
-  .digit {
-    display: inline-block;
-    height: 1em;
-    overflow: clip;
-  }
-  .strip {
-    display: flex;
-    flex-direction: column;
-    /* jump-none with N frames lands on N evenly spaced values, 0 to 1, so it
-       needs one frame per glyph (steps + 1). With steps(46) each step would be
-       46/45 em and the strip drifts half a digit out of the window by 23. */
-    animation: roll auto steps(var(--frames), jump-none) both;
-    animation-timeline: --count;
-    animation-range: entry 30% cover 55%;
-  }
-  .strip > span {
-    height: 1em;
-  }
-  @keyframes roll {
-    to {
-      transform: translateY(calc(var(--steps) * -1em));
-    }
-  }
-  @keyframes fill-in {
-    from {
-      clip-path: inset(0 100% 0 0);
-    }
-  }
-  /* Static fallback shows the final state. */
-  @supports not (animation-timeline: view()) {
-    .strip {
-      transform: translateY(calc(var(--steps) * -1em));
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .strip {
-      transform: translateY(calc(var(--steps) * -1em));
-    }
   }
 
   .caption {
