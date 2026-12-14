@@ -1,206 +1,699 @@
 ---
-// The headline number is scrubbed by scroll: as the section moves up the
-// screen it counts 0 to 46 and the blue fill wipes in from the left, and it
-// runs back down when you scroll up. Two copies sit on top of each other: an
-// outline, and the blue fill. The script drives both from one progress value.
-import { headline } from '../data/site';
+// The numbers section. The three stats drop into a pinned stage as physical
+// digits, one wave per stat, roll and pile up on the floor, and can be
+// dragged, flicked or shaken. Behind the pile a giant word for the current
+// stat (Faster, Models, Integrations) rolls in letter by letter and drifts
+// with the scroll.
+//
+// The stat rows at the top are the real content: the digits are decoration
+// and hidden from assistive tech. Without JS, or with reduced motion, the
+// section stays a plain static list and the stage never pins.
+import { numberWaves } from '../data/site';
 
-const digits = String(headline.value).length;
+// One glyph per character, tagged with its wave and tone.
+const glyphs = numberWaves.flatMap((wave, w) => [...wave.text].map((ch) => ({ ch, w, tone: wave.tone })));
 ---
 
-<section class="numbers wrap" id="numbers" data-section="2" aria-labelledby="numbers-title">
-  <p class="label" id="numbers-title">02 · By the numbers</p>
-  <p class="big display" data-count={headline.value}>
-    <span class="sr-only">{headline.value}{headline.suffix}</span>
+<section class="numbers" id="numbers" data-section="2" aria-labelledby="numbers-title" data-numbers>
+  <div class="stage" data-stage>
+    <div class="backdrop" aria-hidden="true">
+      {
+        numberWaves.map((wave, w) => (
+          <div class="word" data-word={w}>
+            {['a', 'b'].map((line) => (
+              <div class:list={['line', `line-${line}`]}>
+                {[...wave.word.toUpperCase()].map((ch, i) => (
+                  <span style={`--i: ${i}`}>{ch}</span>
+                ))}
+              </div>
+            ))}
+          </div>
+        ))
+      }
+    </div>
+
+    <div class="wrap head">
+      <p class="label" id="numbers-title">02 · By the numbers</p>
+      <ul class="rows">
+        {
+          numberWaves.map((wave, w) => (
+            <li class="row" data-row={w}>
+              <span class:list={['value', 'display', wave.tone]}>{wave.text}</span>
+              <span class="row-label">{wave.label}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="floor" aria-hidden="true"></div>
     {
-      ['outline', 'fill'].map((layer) => (
-        <span class:list={['layer', layer]} aria-hidden="true">
-          <span class="num" style={`--digits: ${digits}`}>{headline.value}</span>
-          <span>{headline.suffix}</span>
-        </span>
+      glyphs.map((g) => (
+        <svg class:list={['glyph', g.tone]} data-glyph data-wave={g.w} aria-hidden="true" focusable="false">
+          <text>{g.ch}</text>
+        </svg>
       ))
     }
-  </p>
-  <p class="caption">{headline.caption}</p>
-  <div class="stats">
-    {
-      headline.stats.map((stat) => (
-        <div>
-          <div class:list={['rule', 'sd', stat.accent]} />
-          <div class="stat-value">{stat.value}</div>
-          <div class="stat-label">{stat.label}</div>
-        </div>
-      ))
-    }
+    <p class="hint" aria-hidden="true">Drag a digit, or tap to shake the pile</p>
   </div>
 </section>
 
 <script>
-  // One progress value, p from 0 to 1, read from where the number sits on
-  // screen: 0 when its top is near the bottom edge, 1 once it has risen to
-  // the upper quarter. The digits show round(p * target) and the fill's clip
-  // follows --p, so both scrub forwards and backwards with the scroll.
-  // Done in JS rather than an @property integer on a view() timeline: that
-  // version snapped straight to 46 on iOS. Without JS, or with reduced
-  // motion, the server-rendered 46 and a full fill stay as they are.
-  const START = 0.95; // number's top at 95% of the screen height: p = 0
-  const END = 0.25; // number's top at 25%: p = 1
+  // A small rigid-body solver in place of Matter.js (~25 KB gz). Every glyph
+  // is one rigid body made of a chain of circles that covers its measured ink
+  // box, so tall digits topple, wide ones lie flat, and bodies rest close to
+  // their real outlines. Sequential impulses with friction at a fixed 120 Hz
+  // step. The loop runs only while the section is on screen, and it reads the
+  // scroll position itself, so there is no scroll listener.
 
-  const big = document.querySelector<HTMLElement>('.big[data-count]');
+  type Shape = { ox: number; oy: number; r: number };
+  type Body = {
+    el: SVGSVGElement;
+    wave: number;
+    w: number;
+    h: number;
+    shapes: Shape[];
+    x: number;
+    y: number;
+    a: number;
+    vx: number;
+    vy: number;
+    av: number;
+    invM: number;
+    invI: number;
+    on: boolean;
+  };
+  type Contact = {
+    a: Body | null;
+    b: Body;
+    nx: number;
+    ny: number;
+    px: number;
+    py: number;
+    d: number;
+    jn: number;
+    jt: number;
+    bounce: number;
+  };
+  type Grab = { b: Body; lx: number; ly: number; tx: number; ty: number; id: number };
+
+  // Each wave drops once the pinned stage is this far through its scroll.
+  const WAVES_AT = [0.04, 0.34, 0.62];
+  const STEP = 1 / 120;
+  const ITERATIONS = 8;
+  const MU = 0.55; // friction
+  const SLOP = 0.5; // px of overlap left alone, so resting contacts don't jitter
+
+  const section = document.querySelector<HTMLElement>('[data-numbers]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (section && !reduced) void start(section);
 
-  if (big && !reduced) {
-    const target = Number(big.dataset.count);
-    const nums = [...big.querySelectorAll<HTMLElement>('.num')];
-    let shown = -1;
-    let queued = false;
+  async function start(section: HTMLElement) {
+    const stage = section.querySelector<HTMLElement>('[data-stage]')!;
+    const glyphEls = [...stage.querySelectorAll<SVGSVGElement>('[data-glyph]')];
+    const rows = [...stage.querySelectorAll<HTMLElement>('[data-row]')];
+    const words = [...stage.querySelectorAll<HTMLElement>('[data-word]')];
+    const family = getComputedStyle(stage).getPropertyValue('--font-display').trim();
+    const ctx = document.createElement('canvas').getContext('2d')!;
 
-    const update = () => {
-      queued = false;
-      const h = innerHeight;
-      const top = big.getBoundingClientRect().top;
-      const p = Math.min(1, Math.max(0, (START * h - top) / ((START - END) * h)));
-      big.style.setProperty('--p', p.toFixed(4));
-      const value = Math.round(p * target);
-      if (value !== shown) {
-        shown = value;
-        for (const num of nums) num.textContent = String(value);
+    section.dataset.physics = '';
+    await document.fonts.load(`700 100px ${family}`).catch(() => undefined);
+
+    let bodies: Body[] = [];
+    let width = -1;
+    let world = { left: 0, right: 0, floor: 0, g: 0 };
+    let spawned = WAVES_AT.map(() => false);
+    let wordOn = -2;
+    let grab: Grab | null = null;
+    let grabbed = false;
+    let running = false;
+    let last = 0;
+    let acc = 0;
+
+    // Circles along the long axis of a w x h box, close enough that nothing
+    // slips between them.
+    const chain = (w: number, h: number): Shape[] => {
+      const major = Math.max(w, h);
+      const minor = Math.min(w, h);
+      const r = (minor / 2) * 1.04;
+      const n = major / minor < 1.08 ? 1 : Math.max(2, Math.ceil((major - minor) / (r * 0.8)) + 1);
+      const span = n > 1 ? (major - minor) / 2 : 0;
+      return Array.from({ length: n }, (_, i) => {
+        const t = n > 1 ? -span + (2 * span * i) / (n - 1) : 0;
+        return w >= h ? { ox: t, oy: 0, r } : { ox: 0, oy: t, r };
+      });
+    };
+
+    // Size every glyph to the stage and measure its ink box.
+    const build = () => {
+      width = stage.clientWidth;
+      const scale = Math.min(2, Math.min(width, 1100) / 390);
+      const sizes = [150, 112, 82].map((s) => Math.round(s * scale));
+      bodies = glyphEls.map((el) => {
+        const wave = Number(el.dataset.wave);
+        const fs = sizes[wave];
+        ctx.font = `700 ${fs}px ${family}`;
+        const m = ctx.measureText(el.textContent ?? '');
+        const pad = 2; // room for the 2px stroke
+        const inkW = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
+        const inkH = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent);
+        const w = inkW + pad * 2;
+        const h = inkH + pad * 2;
+        el.setAttribute('width', String(w));
+        el.setAttribute('height', String(h));
+        el.setAttribute('viewBox', `0 0 ${w} ${h}`);
+        const text = el.querySelector('text')!;
+        text.setAttribute('x', String(m.actualBoundingBoxLeft + pad));
+        text.setAttribute('y', String(m.actualBoundingBoxAscent + pad));
+        text.setAttribute('font-size', String(fs));
+        el.classList.remove('on');
+        const mass = (w * h) / 1000;
+        return {
+          el,
+          wave,
+          w,
+          h,
+          shapes: chain(inkW, inkH),
+          x: 0,
+          y: -999,
+          a: 0,
+          vx: 0,
+          vy: 0,
+          av: 0,
+          invM: 1 / mass,
+          invI: 12 / (mass * (w * w + h * h)),
+          on: false,
+        };
+      });
+      const span = Math.min(width, 1360);
+      world = { left: (width - span) / 2, right: (width + span) / 2, floor: 0, g: 2600 * Math.min(scale, 1.6) };
+      spawned = WAVES_AT.map(() => false);
+      rows.forEach((r) => r.classList.remove('on'));
+      grab = null;
+    };
+
+    // A wave enters above the stage, laid out in reading order, so it lands
+    // roughly as the number reads before it tumbles.
+    const spawn = (wave: number) => {
+      const group = bodies.filter((b) => b.wave === wave);
+      const total = group.reduce((s, b) => s + b.w, 0) * 1.05;
+      let x = (world.left + world.right) / 2 - total / 2;
+      group.forEach((b, i) => {
+        b.on = true;
+        b.x = x + b.w / 2 + (Math.random() - 0.5) * 10;
+        b.y = -b.h - 30 - i * (wave === 2 ? 46 : 18);
+        b.vx = (Math.random() - 0.5) * 50;
+        b.vy = 160;
+        b.a = (Math.random() - 0.5) * 0.25;
+        b.av = (Math.random() - 0.5) * 1.5;
+        b.el.classList.add('on');
+        x += b.w * 1.05;
+      });
+      rows[wave].classList.add('on');
+    };
+
+    const despawn = (wave: number) => {
+      for (const b of bodies) {
+        if (b.wave !== wave) continue;
+        b.on = false;
+        b.el.classList.remove('on');
+        if (grab?.b === b) grab = null;
+      }
+      rows[wave].classList.remove('on');
+    };
+
+    const shapeAt = (b: Body, s: Shape) => {
+      const c = Math.cos(b.a);
+      const sn = Math.sin(b.a);
+      return [b.x + s.ox * c - s.oy * sn, b.y + s.ox * sn + s.oy * c];
+    };
+
+    const velAt = (b: Body | null, px: number, py: number) =>
+      b ? [b.vx - b.av * (py - b.y), b.vy + b.av * (px - b.x)] : [0, 0];
+
+    const make = (a: Body | null, b: Body, nx: number, ny: number, px: number, py: number, d: number): Contact => {
+      const [avx, avy] = velAt(a, px, py);
+      const [bvx, bvy] = velAt(b, px, py);
+      const vn = (bvx - avx) * nx + (bvy - avy) * ny;
+      return { a, b, nx, ny, px, py, d, jn: 0, jt: 0, bounce: vn < -220 ? -0.18 * vn : 0 };
+    };
+
+    const contacts = (): Contact[] => {
+      const out: Contact[] = [];
+      const live = bodies.filter((b) => b.on);
+      for (const b of live) {
+        for (const s of b.shapes) {
+          const [sx, sy] = shapeAt(b, s);
+          if (sy + s.r > world.floor) out.push(make(null, b, 0, -1, sx, world.floor, sy + s.r - world.floor));
+          if (sx - s.r < world.left) out.push(make(null, b, 1, 0, world.left, sy, world.left - (sx - s.r)));
+          if (sx + s.r > world.right) out.push(make(null, b, -1, 0, world.right, sy, sx + s.r - world.right));
+        }
+      }
+      for (let i = 0; i < live.length; i++) {
+        const a = live[i];
+        for (let j = i + 1; j < live.length; j++) {
+          const b = live[j];
+          const reach = (Math.hypot(a.w, a.h) + Math.hypot(b.w, b.h)) / 2;
+          if (Math.abs(a.x - b.x) > reach || Math.abs(a.y - b.y) > reach) continue;
+          for (const sa of a.shapes) {
+            const [ax, ay] = shapeAt(a, sa);
+            for (const sb of b.shapes) {
+              const [bx, by] = shapeAt(b, sb);
+              const dx = bx - ax;
+              const dy = by - ay;
+              const rr = sa.r + sb.r;
+              const d2 = dx * dx + dy * dy;
+              if (d2 >= rr * rr || d2 === 0) continue;
+              const dist = Math.sqrt(d2);
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const depth = rr - dist;
+              const k = sa.r - depth / 2;
+              out.push(make(a, b, nx, ny, ax + nx * k, ay + ny * k, depth));
+            }
+          }
+        }
+      }
+      return out;
+    };
+
+    const push = (b: Body | null, px: number, py: number, jx: number, jy: number) => {
+      if (!b) return;
+      b.vx += jx * b.invM;
+      b.vy += jy * b.invM;
+      b.av += b.invI * ((px - b.x) * jy - (py - b.y) * jx);
+    };
+
+    const solve = (c: Contact) => {
+      const { a, b, nx, ny, px, py } = c;
+      const rax = a ? px - a.x : 0;
+      const ray = a ? py - a.y : 0;
+      const rbx = px - b.x;
+      const rby = py - b.y;
+      const invMa = a ? a.invM : 0;
+      const invIa = a ? a.invI : 0;
+
+      let [avx, avy] = velAt(a, px, py);
+      let [bvx, bvy] = velAt(b, px, py);
+      const rna = rax * ny - ray * nx;
+      const rnb = rbx * ny - rby * nx;
+      const kn = invMa + b.invM + invIa * rna * rna + b.invI * rnb * rnb;
+      const vn = (bvx - avx) * nx + (bvy - avy) * ny;
+      const bias = (0.2 / STEP) * Math.max(0, c.d - SLOP);
+      const jn = Math.max(0, c.jn + (Math.max(bias, c.bounce) - vn) / kn);
+      const dn = jn - c.jn;
+      c.jn = jn;
+      push(b, px, py, nx * dn, ny * dn);
+      push(a, px, py, -nx * dn, -ny * dn);
+
+      const tx = -ny;
+      const ty = nx;
+      [avx, avy] = velAt(a, px, py);
+      [bvx, bvy] = velAt(b, px, py);
+      const vt = (bvx - avx) * tx + (bvy - avy) * ty;
+      const rta = rax * ty - ray * tx;
+      const rtb = rbx * ty - rby * tx;
+      const kt = invMa + b.invM + invIa * rta * rta + b.invI * rtb * rtb;
+      const limit = MU * c.jn;
+      const jt = Math.max(-limit, Math.min(limit, c.jt - vt / kt));
+      const dt = jt - c.jt;
+      c.jt = jt;
+      push(b, px, py, tx * dt, ty * dt);
+      push(a, px, py, -tx * dt, -ty * dt);
+    };
+
+    const step = () => {
+      for (const b of bodies) {
+        if (!b.on) continue;
+        b.vy += world.g * STEP;
+        b.av *= 0.996;
+      }
+      if (grab) {
+        // A soft mouse joint at the point where the glyph was picked up.
+        const b = grab.b;
+        const c = Math.cos(b.a);
+        const s = Math.sin(b.a);
+        const rx = grab.lx * c - grab.ly * s;
+        const ry = grab.lx * s + grab.ly * c;
+        const [vx, vy] = velAt(b, b.x + rx, b.y + ry);
+        const k = 0.5 / (b.invM + b.invI * (rx * rx + ry * ry));
+        const want = 18;
+        push(b, b.x + rx, b.y + ry, ((grab.tx - b.x - rx) * want - vx) * k, ((grab.ty - b.y - ry) * want - vy) * k);
+        b.av *= 0.92;
+      }
+      const cs = contacts();
+      for (let i = 0; i < ITERATIONS; i++) for (const c of cs) solve(c);
+      for (const b of bodies) {
+        if (!b.on) continue;
+        b.x += b.vx * STEP;
+        b.y += b.vy * STEP;
+        b.a += b.av * STEP;
       }
     };
-    const queue = () => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(update);
+
+    const draw = () => {
+      for (const b of bodies) {
+        if (!b.on) continue;
+        const x = (b.x - b.w / 2).toFixed(1);
+        const y = (b.y - b.h / 2).toFixed(1);
+        b.el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${b.a.toFixed(4)}rad)`;
+      }
     };
 
-    update();
-    addEventListener('scroll', queue, { passive: true });
-    addEventListener('resize', queue);
+    // How far the pinned stage is through its scroll, 0 to 1.
+    const progress = () => {
+      const r = section.getBoundingClientRect();
+      const travel = r.height - stage.clientHeight;
+      return Math.min(1, Math.max(0, -r.top / Math.max(1, travel)));
+    };
+    const floorGap = () => (width >= 1024 ? 56 : 48);
+
+    const tick = (t: number) => {
+      if (!running) return;
+      requestAnimationFrame(tick);
+      if (stage.clientWidth !== width) build();
+      world.floor = stage.clientHeight - floorGap();
+
+      const p = progress();
+      section.style.setProperty('--p', p.toFixed(4));
+      let current = -1;
+      for (let w = 0; w < WAVES_AT.length; w++) {
+        if (p >= WAVES_AT[w]) current = w;
+        if (!spawned[w] && p >= WAVES_AT[w]) {
+          spawned[w] = true;
+          spawn(w);
+        } else if (spawned[w] && p < WAVES_AT[w] - 0.03) {
+          spawned[w] = false;
+          despawn(w);
+        }
+      }
+      if (current !== wordOn) {
+        wordOn = current;
+        words.forEach((el, i) => {
+          el.classList.toggle('on', i === current);
+          el.classList.toggle('past', i < current);
+        });
+      }
+
+      acc += Math.min(0.05, (t - (last || t)) / 1000);
+      last = t;
+      let n = 0;
+      while (acc >= STEP && n < 8) {
+        step();
+        acc -= STEP;
+        n++;
+      }
+      if (n === 8) acc = 0;
+      draw();
+    };
+
+    // Pointer: pick up a glyph and throw it, or tap empty space to shake the
+    // pile. The shake listens to click, which a scroll gesture never fires.
+    const local = (e: MouseEvent) => {
+      const r = stage.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    };
+    const hit = (b: Body, x: number, y: number) => {
+      const c = Math.cos(-b.a);
+      const s = Math.sin(-b.a);
+      const lx = (x - b.x) * c - (y - b.y) * s;
+      const ly = (x - b.x) * s + (y - b.y) * c;
+      return Math.abs(lx) <= b.w / 2 + 6 && Math.abs(ly) <= b.h / 2 + 6 ? [lx, ly] : null;
+    };
+    stage.addEventListener('pointerdown', (e) => {
+      grabbed = false;
+      const [x, y] = local(e);
+      for (let i = bodies.length - 1; i >= 0; i--) {
+        const b = bodies[i];
+        const l = b.on ? hit(b, x, y) : null;
+        if (!l) continue;
+        grab = { b, lx: l[0], ly: l[1], tx: x, ty: y, id: e.pointerId };
+        grabbed = true;
+        try {
+          stage.setPointerCapture(e.pointerId);
+        } catch {
+          // Pointer already gone; moves still arrive while it stays over the stage.
+        }
+        stage.classList.add('grabbing');
+        e.preventDefault();
+        return;
+      }
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (grab && e.pointerId === grab.id) [grab.tx, grab.ty] = local(e);
+    });
+    const drop = (e: PointerEvent) => {
+      if (!grab || e.pointerId !== grab.id) return;
+      grab = null;
+      stage.classList.remove('grabbing');
+    };
+    stage.addEventListener('pointerup', drop);
+    stage.addEventListener('pointercancel', drop);
+    stage.addEventListener('click', (e) => {
+      if (grabbed) return;
+      const [x, y] = local(e);
+      const reach = 280;
+      for (const b of bodies) {
+        if (!b.on) continue;
+        const dx = b.x - x;
+        const dy = b.y - y;
+        const d = Math.max(30, Math.hypot(dx, dy));
+        if (d > reach) continue;
+        const f = 1 - d / reach;
+        b.vx += (dx / d) * 1400 * f;
+        b.vy += (dy / d) * 1400 * f - 900 * f;
+        b.av += (Math.random() - 0.5) * 12 * f;
+      }
+    });
+
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && !running) {
+        running = true;
+        last = 0;
+        acc = 0;
+        requestAnimationFrame(tick);
+      } else if (!entry.isIntersecting) {
+        running = false;
+      }
+    }).observe(section);
   }
 </script>
 
 <style>
-  .numbers {
+  .stage {
+    position: relative;
+  }
+  .head {
+    position: relative;
+    z-index: 2;
     padding-top: 40px;
     padding-bottom: 120px;
   }
-  .big {
-    position: relative;
-    margin-top: 10px;
-    font-size: clamp(150px, 30vw, 300px);
-    line-height: 1;
-    letter-spacing: -0.06em;
+  .rows {
+    display: grid;
+    gap: 14px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
   }
-  .layer {
+  .row {
     display: flex;
     align-items: baseline;
+    gap: 14px;
   }
-  /* Fixed-width digits in a box as wide as the final value, right-aligned,
-     so the % holds still while the count changes. */
-  .num {
-    display: inline-block;
-    min-width: calc(var(--digits) * 1ch);
-    text-align: right;
-    font-variant-numeric: tabular-nums;
+  .value {
+    flex: 0 0 108px;
+    font-size: 32px;
+    letter-spacing: -0.03em;
+    line-height: 1;
   }
-  .outline {
-    color: transparent;
-    -webkit-text-stroke: 2px var(--ink);
-  }
-  /* The blue copy sits on the outline and is uncovered from the left as
-     --p goes from 0 to 1 (set by the script; 1 without it). */
-  .fill {
-    position: absolute;
-    inset: 0;
+  .value.blue {
     color: var(--blue);
-    -webkit-text-stroke: 2px var(--ink);
-    /* Negative insets: with -0.06em tracking the last glyph's ink hangs past
-       the box, so the clip reaches a little beyond it. */
-    clip-path: inset(-0.1em calc((1 - var(--p, 1)) * 100% - var(--p, 1) * 0.2em) -0.1em -0.1em);
   }
-
-  .caption {
-    margin-top: 10px;
-    max-width: 300px;
-    font-size: 16px;
+  .value.ink {
+    color: var(--ink);
+  }
+  .value.coral {
+    color: var(--coral);
+  }
+  .row-label {
+    font-size: 15px;
+    line-height: 1.4;
     color: var(--ink-2);
   }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 40px;
-    max-width: 640px;
+  .backdrop,
+  .floor,
+  .glyph,
+  .hint {
+    display: none;
   }
-  .rule {
-    height: 3px;
-    transform-origin: left;
-    animation: grow-x auto linear both;
-    animation-timeline: view();
-    animation-range: entry 40% cover 50%;
+
+  /* With physics running: the section is tall and the stage pins to the
+     screen while the three waves drop in. */
+  .numbers[data-physics] {
+    height: 340vh;
+    height: 340svh;
   }
-  .rule.ink {
-    background: var(--ink);
+  .numbers[data-physics] .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: clip;
   }
-  .rule.coral {
-    background: var(--coral);
+  .numbers[data-physics] .head {
+    padding-top: 96px;
+    padding-bottom: 0;
   }
-  .stat-value {
-    padding-top: 12px;
+  .numbers[data-physics] .row {
+    opacity: 0;
+    transform: translateX(-28px);
+    transition:
+      opacity 0.5s ease,
+      transform 0.7s var(--ease-spring);
+  }
+  .numbers[data-physics] .row.on {
+    opacity: 1;
+    transform: none;
+  }
+  .numbers[data-physics] .backdrop,
+  .numbers[data-physics] .floor,
+  .numbers[data-physics] .hint,
+  .numbers[data-physics] .glyph {
+    display: block;
+  }
+
+  /* The word behind the pile: two lines of giant type, one solid and one
+     outlined, drifting opposite ways as you scroll (--p, set by the
+     script). The current stat's word rolls up into place letter by letter
+     and the previous one rolls out through the top. */
+  .backdrop {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 48px;
+    height: 60%;
+    pointer-events: none;
+  }
+  .word {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .line {
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: 44px;
-    letter-spacing: -0.03em;
+    font-size: clamp(110px, 32vw, 340px);
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+    overflow: clip;
   }
-  .stat-label {
-    font-size: 14px;
-    line-height: 1.4;
+  .line-a {
+    color: var(--mist);
+    transform: translateX(calc(4vw - var(--p, 0) * 60vw));
+  }
+  .line-b {
+    color: transparent;
+    -webkit-text-stroke: 2px var(--line);
+    transform: translateX(calc(-40vw + var(--p, 0) * 50vw));
+  }
+  .line span {
+    display: inline-block;
+    transform: translateY(105%);
+    transition: transform 0.8s var(--ease-out) calc(var(--i) * 35ms);
+  }
+  .word.on .line span {
+    transform: none;
+  }
+  .word.past .line span {
+    transform: translateY(-105%);
+  }
+
+  .floor {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 45px;
+    height: 3px;
+    background: var(--ink);
+  }
+  .hint {
+    position: absolute;
+    left: var(--gutter);
+    bottom: 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     color: var(--muted);
   }
 
-  /* Desktop: the number on the left, its caption and the stats beside it. */
+  .glyph {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    overflow: visible;
+    visibility: hidden;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    will-change: transform;
+  }
+  .glyph.on {
+    visibility: visible;
+  }
+  .stage.grabbing .glyph {
+    cursor: grabbing;
+  }
+  .glyph text {
+    font-family: var(--font-display);
+    font-weight: 700;
+    stroke: var(--ink);
+    stroke-width: 2px;
+    paint-order: stroke;
+  }
+  .glyph.blue text {
+    fill: var(--blue);
+  }
+  .glyph.ink text {
+    fill: var(--ink);
+  }
+  .glyph.coral text {
+    fill: var(--coral);
+  }
+
   @media (min-width: 1024px) {
-    .numbers {
-      display: grid;
-      grid-template-columns: auto minmax(260px, 340px);
-      grid-template-rows: auto auto 1fr;
-      column-gap: 80px;
-      justify-content: space-between;
+    .head {
       padding-top: 120px;
       padding-bottom: 180px;
     }
-    .numbers > .label {
-      grid-column: 1 / -1;
+    .numbers[data-physics] .head {
+      padding-top: 120px;
     }
-    .big {
-      grid-column: 1;
-      grid-row: 2 / 4;
-      font-size: min(21vw, 400px);
+    .rows {
+      gap: 18px;
+      max-width: 720px;
     }
-    .outline,
-    .fill {
-      -webkit-text-stroke-width: 3px;
+    .value {
+      flex-basis: 150px;
+      font-size: 52px;
     }
-    .caption {
-      grid-column: 2;
-      grid-row: 2;
-      align-self: end;
-      max-width: none;
-      font-size: 20px;
-      line-height: 1.45;
+    .row-label {
+      font-size: 18px;
     }
-    .stats {
-      grid-column: 2;
-      grid-row: 3;
-      grid-template-columns: 1fr;
-      gap: 30px;
-      margin-top: 40px;
+    .backdrop {
+      bottom: 56px;
     }
-    .stat-value {
-      font-size: 64px;
+    .floor {
+      bottom: 53px;
     }
-    .stat-label {
-      font-size: 16px;
+    .hint {
+      bottom: 18px;
     }
   }
 </style>

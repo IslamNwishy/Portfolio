@@ -62,6 +62,8 @@ export const stack = {
   ],
 } as const;
 
+// The numbers section. Each stat drops into the section as physical digits,
+// one wave per stat, while its word changes behind the pile.
 export const headline = {
   value: 46,
   suffix: '%',
@@ -71,6 +73,12 @@ export const headline = {
     { value: '1,600+', label: 'integrations wired into our agents', accent: 'coral' },
   ],
 } as const;
+
+export const numberWaves = [
+  { text: `${headline.value}${headline.suffix}`, label: headline.caption, word: 'Faster', tone: 'blue' },
+  { text: headline.stats[0].value, label: headline.stats[0].label, word: 'Models', tone: 'ink' },
+  { text: headline.stats[1].value, label: headline.stats[1].label, word: 'Integrations', tone: 'coral' },
+] as const;
 
 export type Tone = 'ink' | 'blue' | 'paper' | 'coral';
 
