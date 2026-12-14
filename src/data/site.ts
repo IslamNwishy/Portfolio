@@ -24,7 +24,7 @@ export const links: {
   email: 'mailto:islamnwishy@gmail.com',
   linkedin: 'https://www.linkedin.com/in/islamnwishy/',
   github: 'https://github.com/IslamNwishy',
-  cv: null,
+  cv: 'https://drive.google.com/file/d/1ciZu-FxU1ihCErEoa3r0Nvowa-wdXhdV/view',
 };
 
 export const stack = [
