@@ -14,12 +14,11 @@ export const site = {
   education: 'B.Sc. Computer Science, The American University in Cairo · Arabic and English',
 } as const;
 
-// TODO: replace with real destinations before launch.
 export const links = {
-  email: '#contact',
-  linkedin: '#linkedin',
+  email: 'mailto:islamnwishy@gmail.com',
+  linkedin: 'https://www.linkedin.com/in/islamnwishy/',
   github: 'https://github.com/IslamNwishy',
-  cv: '#cv',
+  cv: '/cv.pdf',
 } as const;
 
 export const stack = [
