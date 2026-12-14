@@ -99,7 +99,9 @@ const glyphs = numberWaves.flatMap((wave, w) => [...wave.text].map((ch) => ({ ch
 
   // Each wave drops once the pinned stage is this far through its scroll.
   const WAVES_AT = [0.04, 0.34, 0.62];
-  const STEP = 1 / 120;
+  // Waves never drop in the same moment: each waits this long after the last.
+const DROP_GAP = 380;
+const STEP = 1 / 120;
   const ITERATIONS = 8;
   const MU = 0.55; // friction
   const SLOP = 0.5; // px of overlap left alone, so resting contacts don't jitter
@@ -125,7 +127,9 @@ const glyphs = numberWaves.flatMap((wave, w) => [...wave.text].map((ch) => ({ ch
     let spawned = WAVES_AT.map(() => false);
     let wordOn = -2;
     let grab: Grab | null = null;
-    let grabbed = false;
+    let tap: { x: number; y: number; t: number; id: number; moved: boolean } | null = null;
+    let lastDrop = -Infinity;
+    let settling = false;
     let running = false;
     let last = 0;
     let acc = 0;
@@ -210,6 +214,13 @@ const glyphs = numberWaves.flatMap((wave, w) => [...wave.text].map((ch) => ({ ch
         x += b.w * 1.05;
       });
       rows[wave].classList.add('on');
+    };
+
+    // Drop a wave and run the world until it rests, without drawing.
+    const settle = (wave: number) => {
+      spawn(wave);
+      for (let i = 0; i < 180; i++) step();
+      draw();
     };
 
     const despawn = (wave: number) => {
@@ -377,15 +388,29 @@ const glyphs = numberWaves.flatMap((wave, w) => [...wave.text].map((ch) => ({ ch
       const p = progress();
       section.style.setProperty('--p', p.toFixed(4));
       let current = -1;
-      for (let w = 0; w < WAVES_AT.length; w++) {
-        if (p >= WAVES_AT[w]) current = w;
-        if (!spawned[w] && p >= WAVES_AT[w]) {
-          spawned[w] = true;
-          spawn(w);
-        } else if (spawned[w] && p < WAVES_AT[w] - 0.03) {
+      for (let w = 0; w < WAVES_AT.length; w++) if (p >= WAVES_AT[w]) current = w;
+      // Scrolling back up clears the newest wave first.
+      for (let w = WAVES_AT.length - 1; w >= 0; w--) {
+        if (spawned[w] && p < WAVES_AT[w] - 0.03) {
           spawned[w] = false;
           despawn(w);
         }
+      }
+      const due = WAVES_AT.flatMap((at, w) => (!spawned[w] && p >= at ? [w] : []));
+      if (due.length > 1 && p > 0.95) settling = true;
+      if (!due.length) settling = false;
+      if (settling) {
+        // Arriving from below, or flung past the section: the pile is already
+        // there and at rest, rather than every wave landing at once. One wave
+        // settles per frame to keep each frame short.
+        spawned[due[0]] = true;
+        settle(due[0]);
+        lastDrop = t;
+      } else if (due.length && t - lastDrop >= DROP_GAP) {
+        // In reading order, one wave per gap, however fast the scroll.
+        spawned[due[0]] = true;
+        spawn(due[0]);
+        lastDrop = t;
       }
       if (current !== wordOn) {
         wordOn = current;
@@ -407,8 +432,10 @@ const glyphs = numberWaves.flatMap((wave, w) => [...wave.text].map((ch) => ({ ch
       draw();
     };
 
-    // Pointer: pick up a glyph and throw it, or tap empty space to shake the
-    // pile. The shake listens to click, which a scroll gesture never fires.
+    // Pointer: pick up a glyph and throw it. A tap anywhere in the stage, on a
+    // glyph or not, shakes the pile: a tap is a press that moves under 10px
+    // and lifts within 350ms. A scroll gesture ends in pointercancel, so it
+    // never counts as a tap.
     const local = (e: MouseEvent) => {
       const r = stage.getBoundingClientRect();
       return [e.clientX - r.left, e.clientY - r.top];
@@ -420,38 +447,7 @@ const glyphs = numberWaves.flatMap((wave, w) => [...wave.text].map((ch) => ({ ch
       const ly = (x - b.x) * s + (y - b.y) * c;
       return Math.abs(lx) <= b.w / 2 + 6 && Math.abs(ly) <= b.h / 2 + 6 ? [lx, ly] : null;
     };
-    stage.addEventListener('pointerdown', (e) => {
-      grabbed = false;
-      const [x, y] = local(e);
-      for (let i = bodies.length - 1; i >= 0; i--) {
-        const b = bodies[i];
-        const l = b.on ? hit(b, x, y) : null;
-        if (!l) continue;
-        grab = { b, lx: l[0], ly: l[1], tx: x, ty: y, id: e.pointerId };
-        grabbed = true;
-        try {
-          stage.setPointerCapture(e.pointerId);
-        } catch {
-          // Pointer already gone; moves still arrive while it stays over the stage.
-        }
-        stage.classList.add('grabbing');
-        e.preventDefault();
-        return;
-      }
-    });
-    stage.addEventListener('pointermove', (e) => {
-      if (grab && e.pointerId === grab.id) [grab.tx, grab.ty] = local(e);
-    });
-    const drop = (e: PointerEvent) => {
-      if (!grab || e.pointerId !== grab.id) return;
-      grab = null;
-      stage.classList.remove('grabbing');
-    };
-    stage.addEventListener('pointerup', drop);
-    stage.addEventListener('pointercancel', drop);
-    stage.addEventListener('click', (e) => {
-      if (grabbed) return;
-      const [x, y] = local(e);
+    const shake = (x: number, y: number) => {
       const reach = 280;
       for (const b of bodies) {
         if (!b.on) continue;
@@ -464,6 +460,45 @@ const glyphs = numberWaves.flatMap((wave, w) => [...wave.text].map((ch) => ({ ch
         b.vy += (dy / d) * 1400 * f - 900 * f;
         b.av += (Math.random() - 0.5) * 12 * f;
       }
+    };
+    const release = () => {
+      grab = null;
+      stage.classList.remove('grabbing');
+    };
+    stage.addEventListener('pointerdown', (e) => {
+      const [x, y] = local(e);
+      tap = { x, y, t: performance.now(), id: e.pointerId, moved: false };
+      for (let i = bodies.length - 1; i >= 0; i--) {
+        const b = bodies[i];
+        const l = b.on ? hit(b, x, y) : null;
+        if (!l) continue;
+        grab = { b, lx: l[0], ly: l[1], tx: x, ty: y, id: e.pointerId };
+        try {
+          stage.setPointerCapture(e.pointerId);
+        } catch {
+          // Pointer already gone; moves still arrive while it stays over the stage.
+        }
+        stage.classList.add('grabbing');
+        e.preventDefault();
+        return;
+      }
+    });
+    stage.addEventListener('pointermove', (e) => {
+      const [x, y] = local(e);
+      if (tap && e.pointerId === tap.id && Math.hypot(x - tap.x, y - tap.y) > 10) tap.moved = true;
+      if (grab && e.pointerId === grab.id) [grab.tx, grab.ty] = [x, y];
+    });
+    stage.addEventListener('pointerup', (e) => {
+      if (grab && e.pointerId === grab.id) release();
+      if (tap && e.pointerId === tap.id && !tap.moved && performance.now() - tap.t < 350) {
+        const [x, y] = local(e);
+        shake(x, y);
+      }
+      tap = null;
+    });
+    stage.addEventListener('pointercancel', (e) => {
+      if (grab && e.pointerId === grab.id) release();
+      tap = null;
     });
 
     new IntersectionObserver(([entry]) => {
