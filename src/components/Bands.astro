@@ -1,51 +1,49 @@
 ---
-// Two tilted bands of the stack. Each one runs as an endless marquee, and page
-// scroll pushes the whole band further in the same direction on top of that.
+// Two tilted bands: AI tooling on the blue one, Python and JS on the night
+// one. Each runs as an endless marquee, and page scroll pushes the whole band
+// further in the same direction on top of that.
 import { stack } from '../data/site';
 
-// One run holds the stack twice so it is always wider than the screen; the
-// marquee shows two runs and loops after exactly one of them.
-const run = [...stack, ...stack];
+// One run holds a list twice so it is always wider than the screen; the
+// marquee shows two runs and loops after exactly one of them. The loop time
+// scales with the list's length so both bands keep the speed they had with
+// the original 8-item list (about 82 characters per 70 s).
+const SECONDS_PER_CHAR = 70 / 82;
+const loop = (items: readonly string[], factor: number) =>
+  `${Math.round(items.reduce((n, item) => n + item.length + 3, 0) * SECONDS_PER_CHAR * factor)}s`;
+
+const bands = [
+  { items: stack.ai, label: 'AI tooling', tone: 'band-blue', shift: 'to-left', dir: 'marquee-left', dur: loop(stack.ai, 1) },
+  { items: stack.code, label: 'Python and JavaScript', tone: 'band-night', shift: 'to-right', dir: 'marquee-right', dur: loop(stack.code, 80 / 70) },
+];
 const runs = [0, 1];
 ---
 
 <section class="bands" aria-label="Stack">
-  <div class="band band-blue">
-    <div class="shift sd to-left">
-      <div class="marquee marquee-left">
-        {
-          runs.map((r) => (
-            <div class="run" aria-hidden={r > 0 ? 'true' : undefined}>
-              {run.map((item, i) => (
-                <>
-                  <span aria-hidden={i >= stack.length ? 'true' : undefined}>{item}</span>
-                  <span class="sep" aria-hidden="true">✳</span>
-                </>
-              ))}
-            </div>
-          ))
-        }
+  {
+    bands.map((band) => (
+      <div class={`band ${band.tone}`}>
+        <div class={`shift sd ${band.shift}`}>
+          <div class={`marquee ${band.dir}`} style={`--loop: ${band.dur}`}>
+            {runs.map((r) => (
+              <div class="run" aria-hidden={r > 0 ? 'true' : undefined}>
+                <ul class="list" aria-label={r > 0 ? undefined : band.label}>
+                  {[...band.items, ...band.items].map((item, i) => (
+                    <>
+                      <li aria-hidden={i >= band.items.length ? 'true' : undefined}>{item}</li>
+                      <li class="sep" aria-hidden="true">
+                        ✳
+                      </li>
+                    </>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
-    </div>
-  </div>
-  <div class="band band-night" aria-hidden="true">
-    <div class="shift sd to-right">
-      <div class="marquee marquee-right">
-        {
-          runs.map(() => (
-            <div class="run">
-              {run.map((item) => (
-                <>
-                  <span>{item}</span>
-                  <span class="sep">✳</span>
-                </>
-              ))}
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </div>
+    ))
+  }
 </section>
 
 <style>
@@ -130,15 +128,20 @@ const runs = [0, 1];
     will-change: transform;
   }
   .marquee-left {
-    animation: marquee-left 70s linear infinite;
+    animation: marquee-left var(--loop, 70s) linear infinite;
   }
   .marquee-right {
-    animation: marquee-right 80s linear infinite;
+    animation: marquee-right var(--loop, 80s) linear infinite;
   }
   .run {
+    padding-right: 0.55em;
+  }
+  .list {
     display: flex;
     gap: 0.55em;
-    padding-right: 0.55em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
   @keyframes marquee-left {
     to {

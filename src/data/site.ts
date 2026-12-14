@@ -27,16 +27,40 @@ export const links: {
   cv: 'https://drive.google.com/file/d/1ciZu-FxU1ihCErEoa3r0Nvowa-wdXhdV/view',
 };
 
-export const stack = [
-  'Agent harnesses',
-  'RAG',
-  'LLM evals',
-  'FastAPI',
-  'Pydantic AI',
-  'React',
-  'Django',
-  'Observability',
-] as const;
+// The two marquee bands. Each band has its own list so they never repeat
+// each other; everything here is on the CV.
+export const stack = {
+  ai: [
+    'LangGraph',
+    'LangChain',
+    'Pydantic AI',
+    'Agent harnesses',
+    'RAG',
+    'OpenAI',
+    'Gemini',
+    'Self-hosted LLMs',
+    'pgvector',
+    'Guardrails',
+    'Pydantic Evals',
+    'Arize Phoenix',
+    'AG-UI',
+  ],
+  code: [
+    'Python',
+    'FastAPI',
+    'Django',
+    'TypeScript',
+    'React',
+    'Vue.js',
+    'Node.js',
+    'Express',
+    'WebSockets',
+    'PostgreSQL',
+    'MongoDB',
+    'Tailwind CSS',
+    'AWS',
+  ],
+} as const;
 
 export const headline = {
   value: 46,
