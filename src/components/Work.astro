@@ -56,6 +56,33 @@ const artClass: Record<ArtKind, string> = {
   </section>
 </div>
 
+<script>
+  // Measures how far the row has to slide so the last card ends at the right
+  // gutter, and hands it to the CSS scroll animation as --travel (px).
+  // Re-measured whenever the row or the screen changes size (rotation,
+  // late-loading fonts, desktop breakpoint).
+  const stage = document.querySelector<HTMLElement>('#work');
+  const pin = stage?.querySelector<HTMLElement>('.pin');
+  const track = stage?.querySelector<HTMLElement>('.track');
+
+  if (stage && pin && track) {
+    const measure = () => {
+      const last = track.lastElementChild as HTMLElement | null;
+      if (!last) return;
+      // Relative to the pin (the sticky, so positioned, ancestor). offsetLeft
+      // ignores transforms, so this reads the row at rest.
+      const end = last.offsetLeft + last.offsetWidth;
+      const gutter = parseFloat(getComputedStyle(track).paddingInlineEnd) || 0;
+      const travel = Math.min(0, pin.clientWidth - end - gutter);
+      stage.style.setProperty('--travel', `${Math.round(travel)}px`);
+    };
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(track);
+    resize.observe(pin);
+  }
+</script>
+
 <style>
   .stage {
     height: 260svh;
@@ -90,7 +117,6 @@ const artClass: Record<ArtKind, string> = {
   .track {
     display: flex;
     gap: 16px;
-    width: max-content;
     margin: 0;
     padding: 0 var(--gutter);
     list-style: none;
@@ -98,12 +124,15 @@ const artClass: Record<ArtKind, string> = {
     animation-timeline: --work;
     animation-range: contain 0% contain 100%;
   }
-  /* Moves exactly as far as the track overflows; not at all if it already fits.
-     Uses vw, not cqw: iOS Safari resolves cqw inside keyframes as 0, which
-     sent the whole row off screen. The pinned section is full width anyway. */
+  /* --travel is measured in the script below (how far the last card's right
+     edge, plus the gutter, sits past the screen) and set in px. Keyframe
+     percentages aren't usable here: translateX(%) resolves against the
+     track's own width, and WebKit sizes a flex row by its items' max-content
+     text, not their flex-basis, so the row came out twice as wide and slid
+     every card off screen. */
   @keyframes travel {
     to {
-      transform: translateX(min(0px, calc(100vw - 100%)));
+      transform: translateX(var(--travel, 0px));
     }
   }
   .card {
