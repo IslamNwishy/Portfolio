@@ -316,12 +316,22 @@ const letters = [
       column-gap: 48px;
       align-items: end;
     }
+    /* The name sits in the grid's first column, and the tagline in the
+       second. The column stops growing once the page hits its max width
+       while vw keeps going, so the name is also capped by the column
+       itself: the h1 is a size container and the words are sized in cqi.
+       NWISHY plus its indent is 4.21em wide and ISLAM 2.9em (measured), so
+       23cqi and 32.4cqi keep both inside the column with a little room,
+       at the same 0.71 ratio as 13.5vw to 19vw. */
+    .name {
+      container-type: inline-size;
+    }
     .first {
-      font-size: min(19vw, 330px);
+      font-size: min(19vw, 330px, 32.4cqi);
     }
     .last {
       padding-left: 0.55em;
-      font-size: min(13.5vw, 236px);
+      font-size: min(13.5vw, 236px, 23cqi);
     }
     .fades {
       padding-bottom: 0.6em;
