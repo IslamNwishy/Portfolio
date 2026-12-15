@@ -5,6 +5,10 @@
 // in the corner flickers on like a neon sign, sweeps the sky and paints the
 // I.N mark on the clouds wherever it points.
 //
+// Through the day a clock rail runs down the left edge, 07 to 19, with the
+// coffee cup as its playhead: it sticks at 58% of the screen, drains as
+// the hours pass and stops on the 19:00 stamp where dusk begins.
+//
 // The sky sits on a stage that wraps this section and whatever is passed in
 // (the contact section), so night and the searchlight carry on to the end
 // of the page. Everything that follows scroll is CSS: the section's view
@@ -116,21 +120,48 @@ const rays = Array.from({ length: 12 }, (_, i) => {
         <p class="label">04 · Work</p>
         <h2 class="title display" id="work-title">Selected<br />work</h2>
         <p class="lede">By day I lead the AI team at TAM. After hours I build my own things.</p>
-        <svg class="mug" viewBox="0 0 100 100" aria-hidden="true">
-          <g class="steam">
-            <path d="M38 31c-7-7 7-11 0-19"></path>
-            <path d="M50 31c-7-7 7-11 0-19"></path>
-            <path d="M62 31c-7-7 7-11 0-19"></path>
-          </g>
-          <ellipse class="saucer" cx="49" cy="90" rx="38" ry="6"></ellipse>
-          <path class="handle" d="M76 50h5a9 9 0 0 1 0 18h-5"></path>
-          <path class="cup" d="M22 40h54v30a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z"></path>
-          <rect class="stripe" x="23.5" y="58" width="51" height="8"></rect>
-          <ellipse class="coffee" cx="49" cy="40" rx="27" ry="5"></ellipse>
-        </svg>
       </div>
 
       <div class="part day-part">
+        <!-- The day as a clock down the left edge, 07 to 19. The cup is the
+             playhead: it sticks at 58% of the screen while the rail scrolls
+             under it, drains as the hours pass, and the clock under it rolls
+             through the hours. -->
+        <div class="rail" aria-hidden="true">
+          <i class="tick" style="top: 0%"><b class="hr">07</b></i>
+          <i class="tick" style="top: 16.67%"><b class="hr">09</b></i>
+          <i class="tick" style="top: 33.33%"><b class="hr">11</b></i>
+          <i class="tick" style="top: 50%"><b class="hr">13</b></i>
+          <i class="tick" style="top: 66.67%"><b class="hr">15</b></i>
+          <i class="tick" style="top: 83.33%"><b class="hr">17</b></i>
+          <i class="tick" style="top: 100%"><b class="hr">19</b></i>
+          <div class="head">
+            <svg class="cup-glass" viewBox="0 0 100 100">
+              <defs>
+                <clipPath id="wk-cup-in"><path d="M24 42h50v27a15 15 0 0 1-15 15H39a15 15 0 0 1-15-15z"></path></clipPath>
+              </defs>
+              <g class="steam-fade sd">
+                <g class="steam">
+                  <path d="M38 31c-7-7 7-11 0-19"></path>
+                  <path d="M50 31c-7-7 7-11 0-19"></path>
+                  <path d="M62 31c-7-7 7-11 0-19"></path>
+                </g>
+              </g>
+              <ellipse class="saucer" cx="49" cy="90" rx="38" ry="6"></ellipse>
+              <path class="handle" d="M76 50h5a9 9 0 0 1 0 18h-5"></path>
+              <path class="glass" d="M22 40h54v30a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z"></path>
+              <g clip-path="url(#wk-cup-in)">
+                <g class="brew sd">
+                  <rect class="coffee" x="18" y="45" width="64" height="50"></rect>
+                  <rect class="crema" x="18" y="45" width="64" height="4"></rect>
+                </g>
+              </g>
+              <path class="rim" d="M22 40h54v30a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z"></path>
+              <path class="stripe" d="M22 64h54"></path>
+            </svg>
+            <span class="clock"><span class="hours sd"><b>07:00</b><b>08:00</b><b>09:00</b><b>10:00</b><b>11:00</b><b>12:00</b><b>13:00</b><b>14:00</b><b>15:00</b><b>16:00</b><b>17:00</b><b>18:00</b><b>19:00</b></span></span>
+          </div>
+        </div>
         <p class="label group">07:00 · By day at TAM</p>
         <ol class="rows">
           {
@@ -756,16 +787,117 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     line-height: 1.45;
     color: var(--ink-2);
   }
-  .mug {
+  /* The day rail. The day part makes room on its left for a clock that
+     runs 07 to 19 and ends on the 19:00 stamp, --rail-over below the last
+     row. The cup rides it with position: sticky, so it holds at 58% of the
+     screen with no script; the coral line is a tall 2px stroke hanging
+     above the cup, cut off at the top of the rail by the rail's clip-path,
+     so the line fills up to wherever the cup is. */
+  .day-part {
+    --rail-over: 160px;
+    /* The scroll range where the cup's centre (58% of the screen, 22px
+       below the head's top, 39px above its bottom) runs from 07 to 19. */
+    --run: entry calc(42svh + 22px) exit calc(42svh + var(--rail-over) - 39px);
+    position: relative;
+    margin-top: 56px;
+    padding-left: 38px;
+    view-timeline: --morning block;
+  }
+  .after-part {
+    padding-left: 38px;
+  }
+  .rail {
+    position: absolute;
+    left: -20px;
+    top: 0;
+    bottom: calc(-1 * var(--rail-over));
+    width: 68px;
+    overflow: clip;
+    isolation: isolate;
+    background: linear-gradient(rgb(14 21 48 / 0.18), rgb(14 21 48 / 0.18)) 33px 0 / 2px 100% no-repeat;
+  }
+  .tick {
+    position: absolute;
+    left: 29px;
+    width: 10px;
+    height: 2px;
+    margin-top: -1px;
+    background: var(--ink);
+  }
+  .hr {
+    position: absolute;
+    right: 14px;
+    top: -6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: var(--ink-2);
+  }
+  /* The playhead: the cup with a small clock under it. Its top edge starts
+     on 07, it holds with its centre at 58% of the screen, and it stops with
+     its bottom on the rail's end. */
+  .head {
+    position: sticky;
+    top: calc(58svh - 22px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 44px;
+    margin-left: 12px;
+  }
+  .head::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 21px;
+    bottom: calc(100% - 22px);
+    width: 2px;
+    height: 300svh;
+    background: var(--coral);
+  }
+  .cup-glass {
     display: block;
-    width: 92px;
-    height: 92px;
-    margin-top: 18px;
+    width: 44px;
+    height: 44px;
+  }
+  /* A clock: thirteen hours in a column behind a one-line window, stepped
+     an hour at a time by the same scroll range that drains the cup, so it
+     ticks like a desk clock instead of showing half digits at 9px. */
+  .clock {
+    display: block;
+    height: 15px;
+    margin-top: 2px;
+    padding: 0 5px;
+    overflow: clip;
+    border-radius: 999px;
+    background: var(--ink);
+  }
+  .hours {
+    display: flex;
+    flex-direction: column;
+    animation: wk-clock auto steps(13, jump-none) both;
+    animation-timeline: --morning;
+    animation-range: var(--run);
+  }
+  .hours b {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 15px;
+    letter-spacing: 0.02em;
+    color: rgb(var(--light));
+  }
+  @keyframes wk-clock {
+    to {
+      transform: translateY(-180px);
+    }
   }
   .steam path {
     fill: none;
     stroke: var(--ink);
-    stroke-width: 3;
+    stroke-width: 4;
     stroke-linecap: round;
     opacity: 0;
     animation: wk-steam 2.1s ease-in-out infinite;
@@ -789,24 +921,56 @@ const rays = Array.from({ length: 12 }, (_, i) => {
       transform: translateY(-12px);
     }
   }
-  .saucer,
-  .cup {
+  .saucer {
     fill: #fff;
     stroke: var(--ink);
-    stroke-width: 3;
+    stroke-width: 4;
   }
-  .handle {
+  .handle,
+  .rim {
     fill: none;
     stroke: var(--ink);
-    stroke-width: 3;
+    stroke-width: 4;
   }
-  .stripe {
-    fill: var(--coral);
+  .glass {
+    fill: rgb(255 255 255 / 0.75);
   }
   .coffee {
     fill: #6b4430;
-    stroke: var(--ink);
-    stroke-width: 3;
+  }
+  .crema {
+    fill: #b98258;
+  }
+  .stripe {
+    stroke: var(--coral);
+    stroke-width: 6;
+  }
+  /* The coffee level and the steam follow the playhead: both run on the
+     day part's view timeline, from the rail's top reaching the cup (58% of
+     the screen) to the 19:00 end of the rail reaching it. */
+  .brew {
+    animation: wk-drain auto linear both;
+    animation-timeline: --morning;
+    animation-range: var(--run);
+  }
+  @keyframes wk-drain {
+    to {
+      transform: translateY(39px);
+    }
+  }
+  .steam-fade {
+    animation: wk-steam-fade auto linear both;
+    animation-timeline: --morning;
+    animation-range: var(--run);
+  }
+  @keyframes wk-steam-fade {
+    55% {
+      opacity: 1;
+    }
+    95%,
+    100% {
+      opacity: 0;
+    }
   }
 
   .group {
@@ -951,8 +1115,10 @@ const rays = Array.from({ length: 12 }, (_, i) => {
 
   .inter {
     display: flex;
-    align-items: center;
-    min-height: 75svh;
+    align-items: flex-start;
+    min-height: 440px;
+    padding-top: 110px;
+    box-sizing: border-box;
     view-timeline: --dusk block;
   }
   .inter p {
@@ -1021,9 +1187,15 @@ const rays = Array.from({ length: 12 }, (_, i) => {
       max-width: 380px;
       font-size: 19px;
     }
-    .mug {
-      width: 120px;
-      height: 120px;
+    .day-part {
+      margin-top: 72px;
+      padding-left: 76px;
+    }
+    .after-part {
+      padding-left: 76px;
+    }
+    .rail {
+      left: 0;
     }
     .row-in {
       grid-template-columns: 220px 1fr 300px;
@@ -1085,6 +1257,15 @@ const rays = Array.from({ length: 12 }, (_, i) => {
       min-height: 0;
       padding: 100px 0 60px;
     }
+    /* The night band starts at the interlude here, so the rail stops on the
+       last day row instead of running on into it. */
+    .day-part {
+      --rail-over: 0px;
+    }
+    /* The clock only means something while scroll moves it. */
+    .clock {
+      display: none;
+    }
     .intro {
       min-height: 0;
       padding-bottom: 80px;
@@ -1116,6 +1297,15 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     .inter {
       min-height: 0;
       padding: 100px 0 60px;
+    }
+    /* The night band starts at the interlude here, so the rail stops on the
+       last day row instead of running on into it. */
+    .day-part {
+      --rail-over: 0px;
+    }
+    /* The clock only means something while scroll moves it. */
+    .clock {
+      display: none;
     }
     .intro {
       min-height: 0;
