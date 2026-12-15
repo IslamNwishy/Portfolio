@@ -85,7 +85,7 @@ const rays = Array.from({ length: 12 }, (_, i) => {
           <div class="flick">
             <div class="sweep">
               <i class="ray"></i>
-              <i class="pool"></i>
+              <i class="flare"></i>
               <div class="tip">
                 <div class="plane">
                   <svg class="pool-spot" viewBox="0 0 200 120">
@@ -128,6 +128,9 @@ const rays = Array.from({ length: 12 }, (_, i) => {
              under it, drains as the hours pass, and the clock under it rolls
              through the hours. -->
         <div class="rail" aria-hidden="true">
+          <!-- The coral fill line rides its own sticky box, first in the
+               rail, so the hour ticks paint over it and the cup over both. -->
+          <div class="fillwrap"><div class="fill"></div></div>
           <i class="tick" style="--f: 0"><b class="hr">07</b></i>
           <i class="tick" style="--f: 1/6"><b class="hr">09</b></i>
           <i class="tick" style="--f: 2/6"><b class="hr">11</b></i>
@@ -148,6 +151,7 @@ const rays = Array.from({ length: 12 }, (_, i) => {
                 </g>
               </g>
               <ellipse class="saucer" cx="49" cy="90" rx="38" ry="6"></ellipse>
+              <rect class="stream sd" x="47.5" y="30" width="3" height="54"></rect>
               <path class="handle" d="M76 50h5a9 9 0 0 1 0 18h-5"></path>
               <path class="glass" d="M22 40h54v30a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z"></path>
               <g clip-path="url(#wk-cup-in)">
@@ -157,6 +161,23 @@ const rays = Array.from({ length: 12 }, (_, i) => {
                 </g>
               </g>
               <path class="rim" d="M22 40h54v30a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z"></path>
+            </svg>
+            <!-- The V60 sits on the cup at 07:00 and pours the morning's
+                 brew into it, then lifts away before the cup starts to drain. -->
+            <svg class="v60 sd" viewBox="0 0 100 90">
+              <defs>
+                <clipPath id="wk-v60-in"><path d="M15 10h68L57 68H41z"></path></clipPath>
+              </defs>
+              <path class="cone" d="M12 8h74L58 70H40z"></path>
+              <g clip-path="url(#wk-v60-in)">
+                <rect class="slurry sd" x="10" y="24" width="80" height="50"></rect>
+                <rect class="bloom sd" x="10" y="24" width="80" height="4"></rect>
+              </g>
+              <path class="ribs" d="M30 14l18 44M44 12l12 40M62 14l-10 30"></path>
+              <path class="cone-line" d="M12 8h74L58 70H40z"></path>
+              <path class="v60-handle" d="M84 16h5a11 11 0 0 1 0 22h-12"></path>
+              <path class="neck" d="M42 70h14v12H42z"></path>
+              <path class="plate" d="M18 85h62"></path>
             </svg>
             <span class="clock"><span class="hours sd"><b>07:00</b><b>08:00</b><b>09:00</b><b>10:00</b><b>11:00</b><b>12:00</b><b>13:00</b><b>14:00</b><b>15:00</b><b>16:00</b><b>17:00</b><b>18:00</b><b>19:00</b></span></span>
           </div>
@@ -507,19 +528,23 @@ const rays = Array.from({ length: 12 }, (_, i) => {
       rgb(var(--light) / 0)
     );
   }
-  .pool {
+  /* The glare at the source: centred on the lamp's glass, where the light
+     is brightest, and a little longer along the beam than across it, so it
+     reads as the lens blooming into the ray. The .aim box's bottom edge is
+     the lamp, so bottom: 0 plus half the height puts its centre there. */
+  .flare {
     position: absolute;
     left: 50%;
-    bottom: 26%;
+    bottom: 0;
     display: block;
-    width: 300px;
-    height: 150px;
-    margin: 0 0 -75px -150px;
+    width: 180px;
+    height: 240px;
+    margin: 0 0 -120px -90px;
     border-radius: 50%;
     background: radial-gradient(
       closest-side,
-      rgb(255 248 220 / 0.4),
-      rgb(var(--light) / 0.12) 55%,
+      rgb(255 248 220 / 0.5),
+      rgb(var(--light) / 0.16) 45%,
       rgb(var(--light) / 0)
     );
   }
@@ -527,8 +552,7 @@ const rays = Array.from({ length: 12 }, (_, i) => {
      cone, and the I.N stencil in the lamp casts its shadow in that pool.
      The pool lives inside the sweep, so it turns with the beam the way a
      real projection does, and wk-throw (synced to wk-sweep) stretches and
-     dims it as the beam drops and grazes the sky at a lower angle. The cone
-     feathers out under the pool, so beam, pool and mark read as one light. */
+     dims it as the beam drops and grazes the sky at a lower angle. */
   .tip {
     position: absolute;
     left: 0;
@@ -790,10 +814,9 @@ const rays = Array.from({ length: 12 }, (_, i) => {
      runs 07 to 19 and ends --rail-over below the last row, so the cup
      comes to rest at 19:00 just above "Then, after hours." (the interlude's
      padding-top keeps the heading clear of it). The cup rides the rail with
-     position: sticky, so it holds at 58% of the screen with no script; the
-     coral line is a tall 2px stroke hanging above the cup, cut off at the
-     top of the rail by its overflow: clip,
-     so the line fills up to wherever the cup is. */
+     position: sticky, so it holds at 58% of the screen with no script.
+     The rail itself does not clip, so the V60 can stand above its top at
+     07:00; only the coral line's wrapper clips. */
   .day-part {
     --rail-over: 96px;
     /* The scroll range where the cup's centre (58% of the screen, 22px
@@ -809,13 +832,14 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     left: -20px;
     top: 0;
     bottom: calc(-1 * var(--rail-over));
+    /* The cup (44px) plus the clock (2px gap, 15px): the head and the coral
+       line's box share it, so they stick and stop at the same place. */
+    --head-h: 61px;
     width: 68px;
-    overflow: clip;
-    isolation: isolate;
     background: linear-gradient(rgb(14 21 48 / 0.18), rgb(14 21 48 / 0.18)) 33px 0 / 2px 100% no-repeat;
   }
-  /* Ticks sit 10px in from each end of the rail: its overflow: clip would
-     otherwise cut the 07 label (which hangs 6px above its tick) in half. */
+  /* Ticks sit 10px in from each end of the rail, so the 07 label (which
+     hangs 6px above its tick) stays inside the day part. */
   .tick {
     position: absolute;
     top: calc(10px + (100% - 20px) * var(--f));
@@ -846,12 +870,28 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     flex-direction: column;
     align-items: center;
     width: 44px;
+    height: var(--head-h);
     margin-left: 12px;
   }
-  .head::before {
+  /* The coral line: a tall 2px stroke hanging above a box that sticks
+     exactly like the head (same top, same height), cut off at the top of
+     the rail by the wrapper's clip, so it fills up to wherever the cup is.
+     The wrapper comes first in the rail, so the ticks draw over the line. */
+  .fillwrap {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+  }
+  .fill {
+    position: sticky;
+    top: calc(58svh - 22px);
+    width: 44px;
+    height: var(--head-h);
+    margin-left: 12px;
+  }
+  .fill::before {
     content: '';
     position: absolute;
-    z-index: -1;
     left: 21px;
     bottom: calc(100% - 22px);
     width: 2px;
@@ -942,26 +982,142 @@ const rays = Array.from({ length: 12 }, (_, i) => {
   .crema {
     fill: #b98258;
   }
-  /* The coffee level and the steam follow the playhead: both run on the
-     day part's view timeline, from the rail's top reaching the cup (58% of
-     the screen) to the 19:00 end of the rail reaching it. */
-  .brew {
-    animation: wk-drain auto linear both;
+  /* The V60 pour-over, sitting on the cup's rim at 07:00. */
+  .v60 {
+    position: absolute;
+    left: 0;
+    top: -22px;
+    width: 44px;
+    height: 40px;
+  }
+  .cone {
+    fill: #fff;
+  }
+  .cone-line,
+  .v60-handle {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+  .neck {
+    fill: #fff;
+    stroke: var(--ink);
+    stroke-width: 4;
+  }
+  .plate {
+    stroke: var(--ink);
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+  .ribs {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+    opacity: 0.3;
+  }
+  .slurry {
+    fill: #6b4430;
+  }
+  .bloom {
+    fill: #b98258;
+  }
+  .stream {
+    fill: #6b4430;
+  }
+
+  /* The morning in two acts, all on the day part's view timeline, from the
+     rail's top reaching the cup (58% of the screen) to the 19:00 end of the
+     rail reaching it. First ~quarter: the stream drops from the V60, the
+     cup fills as the bed in the cone sinks, the stream stops and the V60
+     lifts away. The rest: the steam comes up and the cup drains, faster
+     than before, to empty at the same 19:00. */
+  .stream,
+  .slurry,
+  .bloom,
+  .v60,
+  .brew,
+  .steam-fade {
+    animation: auto linear both;
     animation-timeline: --morning;
     animation-range: var(--run);
   }
-  @keyframes wk-drain {
-    to {
+  .stream {
+    transform-box: fill-box;
+    transform-origin: top;
+    animation-name: wk-stream;
+  }
+  @keyframes wk-stream {
+    0% {
+      transform: scaleY(0);
+    }
+    3%,
+    24% {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+    27%,
+    100% {
+      transform: scaleY(1);
+      opacity: 0;
+    }
+  }
+  .slurry,
+  .bloom {
+    animation-name: wk-slurry;
+  }
+  @keyframes wk-slurry {
+    0%,
+    3% {
+      transform: translateY(0);
+    }
+    25%,
+    100% {
+      transform: translateY(48px);
+    }
+  }
+  .v60 {
+    animation-name: wk-v60;
+  }
+  @keyframes wk-v60 {
+    0%,
+    27% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    34%,
+    100% {
+      transform: translateY(-16px);
+      opacity: 0;
+    }
+  }
+  .brew {
+    animation-name: wk-brew;
+  }
+  @keyframes wk-brew {
+    0%,
+    4% {
+      transform: translateY(39px);
+    }
+    25%,
+    32% {
+      transform: translateY(0);
+    }
+    100% {
       transform: translateY(39px);
     }
   }
   .steam-fade {
-    animation: wk-steam-fade auto linear both;
-    animation-timeline: --morning;
-    animation-range: var(--run);
+    animation-name: wk-steam-fade;
   }
   @keyframes wk-steam-fade {
-    55% {
+    0%,
+    30% {
+      opacity: 0;
+    }
+    38%,
+    62% {
       opacity: 1;
     }
     95%,
@@ -1172,10 +1328,10 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     .aim {
       --tip-w: 240px;
     }
-    .pool {
-      width: 460px;
-      height: 220px;
-      margin: 0 0 -110px -230px;
+    .flare {
+      width: 260px;
+      height: 340px;
+      margin: 0 0 -170px -130px;
     }
     .lamp {
       left: calc(var(--lx) - 32px);
@@ -1241,6 +1397,11 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     .layer {
       display: none;
     }
+    /* No pour without a timeline to run it: a full cup, steaming. */
+    .v60,
+    .stream {
+      display: none;
+    }
     .after {
       background: #0b1230;
     }
@@ -1265,6 +1426,9 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     /* The clock only means something while scroll moves it. */
     .clock {
       display: none;
+    }
+    .rail {
+      --head-h: 44px;
     }
     .inter .stamp {
       display: block;
@@ -1309,6 +1473,9 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     /* The clock only means something while scroll moves it. */
     .clock {
       display: none;
+    }
+    .rail {
+      --head-h: 44px;
     }
     .inter .stamp {
       display: block;
