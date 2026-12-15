@@ -115,6 +115,12 @@ const STEP = 1 / 120;
     const glyphEls = [...stage.querySelectorAll<SVGSVGElement>('[data-glyph]')];
     const rows = [...stage.querySelectorAll<HTMLElement>('[data-row]')];
     const words = [...stage.querySelectorAll<HTMLElement>('[data-word]')];
+    // Each word pans across its own wave of the scroll (see .word in the CSS).
+    words.forEach((el, i) => {
+      const at = WAVES_AT[i] ?? 0;
+      el.style.setProperty('--at', String(at));
+      el.style.setProperty('--span', String((WAVES_AT[i + 1] ?? 1) - at));
+    });
     const family = getComputedStyle(stage).getPropertyValue('--font-display').trim();
     const ctx = document.createElement('canvas').getContext('2d')!;
 
@@ -599,9 +605,18 @@ const STEP = 1 / 120;
   }
 
   /* The word behind the pile: two lines of giant type, one solid and one
-     outlined, drifting opposite ways as you scroll (--p, set by the
-     script). The current stat's word rolls up into place letter by letter
-     and the previous one rolls out through the top. */
+     outlined, panning opposite ways as you scroll. The current stat's word
+     rolls up into place letter by letter and the previous one rolls out
+     through the top.
+
+     Each line is as wide as its word (max-content), so no letter is ever
+     cut off, and it pans across its own overflow: --q is how far the stage
+     is through this word's wave (from --p, the stage's progress, and the
+     wave's --at and --span, all set by the script). The solid line goes
+     from the word's start to its end and the outline from its end to its
+     start, so between them the whole word passes through view while it
+     is on screen. --pan is the room left over (negative when the word is
+     wider than the stage); 100% in a translate is the line's own width. */
   .backdrop {
     position: absolute;
     left: 0;
@@ -609,13 +624,18 @@ const STEP = 1 / 120;
     bottom: 48px;
     height: 60%;
     pointer-events: none;
+    container-type: inline-size;
   }
   .word {
+    --at: 0;
+    --span: 1;
+    --q: clamp(0, (var(--p, 0) - var(--at)) / var(--span), 1);
     position: absolute;
     inset: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    align-items: flex-start;
   }
   .line {
     font-family: var(--font-display);
@@ -624,16 +644,19 @@ const STEP = 1 / 120;
     line-height: 0.9;
     letter-spacing: -0.05em;
     white-space: nowrap;
+    width: max-content;
+    padding-right: 0.06em;
     overflow: clip;
+    --pan: calc(100cqw - 100% - 2 * var(--gutter));
   }
   .line-a {
     color: var(--mist);
-    transform: translateX(calc(4vw - var(--p, 0) * 60vw));
+    transform: translateX(calc(var(--gutter) + var(--q) * var(--pan)));
   }
   .line-b {
     color: transparent;
     -webkit-text-stroke: 2px var(--line);
-    transform: translateX(calc(-40vw + var(--p, 0) * 50vw));
+    transform: translateX(calc(var(--gutter) + (1 - var(--q)) * var(--pan)));
   }
   .line span {
     display: inline-block;
