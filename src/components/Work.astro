@@ -83,27 +83,18 @@ const rays = Array.from({ length: 12 }, (_, i) => {
               <i class="ray"></i>
               <i class="pool"></i>
               <div class="tip">
-                <div class="tip-turn">
-                  <svg class="mark" viewBox="0 0 200 120">
+                <div class="plane">
+                  <svg class="pool-spot" viewBox="0 0 200 120">
                     <defs>
                       <radialGradient id="wk-spot">
-                        <stop offset="0" stop-color="#fffbe8" stop-opacity="0.9"></stop>
-                        <stop offset="0.55" stop-color="#ffeeb8" stop-opacity="0.5"></stop>
+                        <stop offset="0" stop-color="#fffbe8" stop-opacity="0.85"></stop>
+                        <stop offset="0.6" stop-color="#ffeeb8" stop-opacity="0.42"></stop>
                         <stop offset="1" stop-color="#ffeeb8" stop-opacity="0"></stop>
                       </radialGradient>
-                      <filter id="wk-soft" x="-20%" y="-20%" width="140%" height="140%">
-                        <feGaussianBlur stdDeviation="1.4"></feGaussianBlur>
-                      </filter>
-                      <mask id="wk-stencil">
-                        <rect width="200" height="120" fill="#fff"></rect>
-                        <rect x="64" y="28" width="72" height="64" rx="9" fill="#000"></rect>
-                      </mask>
                     </defs>
-                    <g filter="url(#wk-soft)">
-                      <ellipse cx="100" cy="60" rx="99" ry="59" fill="url(#wk-spot)" mask="url(#wk-stencil)"></ellipse>
-                      <text x="100" y="69" text-anchor="middle">I.N</text>
-                    </g>
+                    <ellipse cx="100" cy="60" rx="100" ry="60" fill="url(#wk-spot)"></ellipse>
                   </svg>
+                  <b class="glyph">I.N</b>
                 </div>
               </div>
             </div>
@@ -414,10 +405,11 @@ const rays = Array.from({ length: 12 }, (_, i) => {
   }
   .aim {
     --len: hypot(calc(var(--sx) - var(--lx)), calc(var(--ly) - var(--sy)));
+    --tip-w: 170px;
     position: absolute;
-    left: calc(var(--lx) - 85px);
+    left: calc(var(--lx) - var(--tip-w) / 2);
     top: calc(var(--ly) - var(--len));
-    width: 170px;
+    width: var(--tip-w);
     height: var(--len);
     transform-origin: 50% 100%;
     rotate: atan2(calc(var(--sx) - var(--lx)), calc(var(--ly) - var(--sy)));
@@ -480,8 +472,9 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     background: linear-gradient(
       to top,
       rgb(var(--light) / 0.45),
-      rgb(var(--light) / 0.14) 55%,
-      rgb(var(--light) / 0.05)
+      rgb(var(--light) / 0.16) 55%,
+      rgb(var(--light) / 0.14) 90%,
+      rgb(var(--light) / 0)
     );
   }
   .pool {
@@ -500,38 +493,48 @@ const rays = Array.from({ length: 12 }, (_, i) => {
       rgb(var(--light) / 0)
     );
   }
-  /* The mark rides the end of the beam: a soft oval of light with the logo
-     square cut out as the stencil's shadow and I.N shining through, blurred
-     a touch and tilted back as if it lands on the cloud above. The turn
-     undoes the beam's own angle so the mark stays upright as it travels. */
+  /* Where the beam lands it spreads into a pool of light as wide as the
+     cone, and the I.N stencil in the lamp casts its shadow in that pool.
+     The pool lives inside the sweep, so it turns with the beam the way a
+     real projection does, and wk-throw (synced to wk-sweep) stretches and
+     dims it as the beam drops and grazes the sky at a lower angle. The cone
+     feathers out under the pool, so beam, pool and mark read as one light. */
   .tip {
     position: absolute;
-    left: 50%;
+    left: 0;
     top: 0;
-    width: 160px;
-    height: 96px;
-    margin: -48px 0 0 -80px;
+    width: 100%;
+    aspect-ratio: 5 / 3;
+    translate: 0 -50%;
   }
-  .tip-turn {
+  .lit .tip {
+    animation: wk-throw 10s linear 1.5s infinite both;
+  }
+  .plane {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    transform: perspective(420px) rotateX(34deg);
+  }
+  .pool-spot {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    rotate: calc(-1 * atan2(calc(var(--sx) - var(--lx)), calc(var(--ly) - var(--sy))));
   }
-  .lit .tip-turn {
-    animation: wk-unsweep 10s linear 1.5s infinite both;
-  }
-  .mark {
-    display: block;
-    width: 100%;
-    height: 100%;
-    transform: perspective(420px) rotateX(32deg);
-  }
-  .mark text {
+  /* The stencil's shadow: upright at the beam's resting angle, so the
+     sweep still tilts it, and softened like a projected edge. */
+  .glyph {
+    position: relative;
     font-family: var(--font-mono);
-    font-size: 26px;
+    font-size: calc(var(--tip-w) * 0.27);
     font-weight: 700;
-    letter-spacing: -0.04em;
-    fill: #fff6d6;
+    line-height: 1;
+    letter-spacing: -0.06em;
+    color: rgb(11 18 48 / 0.78);
+    filter: blur(1.2px);
+    rotate: calc(-1 * atan2(calc(var(--sx) - var(--lx)), calc(var(--ly) - var(--sy))));
   }
   .lamp {
     position: absolute;
@@ -555,82 +558,108 @@ const rays = Array.from({ length: 12 }, (_, i) => {
   }
 
 
-  /* The sweep, negated: keeps the mark upright while the beam turns. */
-  @keyframes wk-unsweep {
+  /* Throw of the pool, sampled from the same curve as wk-sweep: lower
+     beam, longer and dimmer pool. */
+  @keyframes wk-throw {
     0% {
-      transform: rotate(-0.00deg);
+      transform: scaleY(1.163);
+      opacity: 0.743;
     }
     4.17% {
-      transform: rotate(-3.29deg);
+      transform: scaleY(1.194);
+      opacity: 0.719;
     }
     8.33% {
-      transform: rotate(-5.34deg);
+      transform: scaleY(1.214);
+      opacity: 0.705;
     }
     12.5% {
-      transform: rotate(-6.00deg);
+      transform: scaleY(1.220);
+      opacity: 0.700;
     }
     16.67% {
-      transform: rotate(-5.23deg);
+      transform: scaleY(1.213);
+      opacity: 0.706;
     }
     20.83% {
-      transform: rotate(-3.08deg);
+      transform: scaleY(1.192);
+      opacity: 0.721;
     }
     25% {
-      transform: rotate(0.30deg);
+      transform: scaleY(1.160);
+      opacity: 0.745;
     }
     29.17% {
-      transform: rotate(4.69deg);
+      transform: scaleY(1.118);
+      opacity: 0.776;
     }
     33.33% {
-      transform: rotate(9.77deg);
+      transform: scaleY(1.070);
+      opacity: 0.813;
     }
     37.5% {
-      transform: rotate(15.21deg);
+      transform: scaleY(1.018);
+      opacity: 0.852;
     }
     41.67% {
-      transform: rotate(20.64deg);
+      transform: scaleY(0.966);
+      opacity: 0.890;
     }
     45.83% {
-      transform: rotate(25.69deg);
+      transform: scaleY(0.918);
+      opacity: 0.926;
     }
     50% {
-      transform: rotate(30.00deg);
+      transform: scaleY(0.877);
+      opacity: 0.957;
     }
     54.17% {
-      transform: rotate(33.29deg);
+      transform: scaleY(0.846);
+      opacity: 0.981;
     }
     58.33% {
-      transform: rotate(35.34deg);
+      transform: scaleY(0.826);
+      opacity: 0.995;
     }
     62.5% {
-      transform: rotate(36.00deg);
+      transform: scaleY(0.820);
+      opacity: 1.000;
     }
     66.67% {
-      transform: rotate(35.23deg);
+      transform: scaleY(0.827);
+      opacity: 0.994;
     }
     70.83% {
-      transform: rotate(33.08deg);
+      transform: scaleY(0.848);
+      opacity: 0.979;
     }
     75% {
-      transform: rotate(29.70deg);
+      transform: scaleY(0.880);
+      opacity: 0.955;
     }
     79.17% {
-      transform: rotate(25.31deg);
+      transform: scaleY(0.922);
+      opacity: 0.924;
     }
     83.33% {
-      transform: rotate(20.23deg);
+      transform: scaleY(0.970);
+      opacity: 0.887;
     }
     87.5% {
-      transform: rotate(14.79deg);
+      transform: scaleY(1.022);
+      opacity: 0.848;
     }
     91.67% {
-      transform: rotate(9.36deg);
+      transform: scaleY(1.074);
+      opacity: 0.810;
     }
     95.83% {
-      transform: rotate(4.31deg);
+      transform: scaleY(1.122);
+      opacity: 0.774;
     }
     100% {
-      transform: rotate(0.00deg);
+      transform: scaleY(1.163);
+      opacity: 0.743;
     }
   }
   @keyframes wk-sweep {
@@ -971,14 +1000,8 @@ const rays = Array.from({ length: 12 }, (_, i) => {
       width: 150px;
       height: 150px;
     }
-    .tip {
-      width: 230px;
-      height: 138px;
-      margin: -69px 0 0 -115px;
-    }
     .aim {
-      left: calc(var(--lx) - 120px);
-      width: 240px;
+      --tip-w: 240px;
     }
     .pool {
       width: 460px;
