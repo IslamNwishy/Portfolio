@@ -107,6 +107,10 @@ import { links, site } from '../data/site';
     white-space: nowrap;
     color: transparent;
     -webkit-text-stroke: 2px rgb(255 238 184 / 0.7);
+    /* Space Grotesk's I has a 0.066em left side bearing; pull it back so
+       the outer edge of the I's stroke (half the stroke width outside the
+       outline) lines up with the gutter, and with the line under it. */
+    margin-left: calc(1px - 0.066em);
   }
   .meta {
     margin-top: 18px;
@@ -153,8 +157,9 @@ import { links, site } from '../data/site';
     }
     .sign {
       margin-top: 110px;
-      font-size: clamp(140px, 13vw, 230px);
+      font-size: clamp(110px, 9vw, 160px);
       -webkit-text-stroke-width: 3px;
+      margin-left: calc(1.5px - 0.066em);
     }
   }
 </style>
