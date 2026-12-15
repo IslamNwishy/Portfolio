@@ -128,13 +128,13 @@ const rays = Array.from({ length: 12 }, (_, i) => {
              under it, drains as the hours pass, and the clock under it rolls
              through the hours. -->
         <div class="rail" aria-hidden="true">
-          <i class="tick" style="top: 0%"><b class="hr">07</b></i>
-          <i class="tick" style="top: 16.67%"><b class="hr">09</b></i>
-          <i class="tick" style="top: 33.33%"><b class="hr">11</b></i>
-          <i class="tick" style="top: 50%"><b class="hr">13</b></i>
-          <i class="tick" style="top: 66.67%"><b class="hr">15</b></i>
-          <i class="tick" style="top: 83.33%"><b class="hr">17</b></i>
-          <i class="tick" style="top: 100%"><b class="hr">19</b></i>
+          <i class="tick" style="--f: 0"><b class="hr">07</b></i>
+          <i class="tick" style="--f: 1/6"><b class="hr">09</b></i>
+          <i class="tick" style="--f: 2/6"><b class="hr">11</b></i>
+          <i class="tick" style="--f: 3/6"><b class="hr">13</b></i>
+          <i class="tick" style="--f: 4/6"><b class="hr">15</b></i>
+          <i class="tick" style="--f: 5/6"><b class="hr">17</b></i>
+          <i class="tick" style="--f: 1"><b class="hr">19</b></i>
           <div class="head">
             <svg class="cup-glass" viewBox="0 0 100 100">
               <defs>
@@ -157,7 +157,6 @@ const rays = Array.from({ length: 12 }, (_, i) => {
                 </g>
               </g>
               <path class="rim" d="M22 40h54v30a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z"></path>
-              <path class="stripe" d="M22 64h54"></path>
             </svg>
             <span class="clock"><span class="hours sd"><b>07:00</b><b>08:00</b><b>09:00</b><b>10:00</b><b>11:00</b><b>12:00</b><b>13:00</b><b>14:00</b><b>15:00</b><b>16:00</b><b>17:00</b><b>18:00</b><b>19:00</b></span></span>
           </div>
@@ -815,8 +814,11 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     isolation: isolate;
     background: linear-gradient(rgb(14 21 48 / 0.18), rgb(14 21 48 / 0.18)) 33px 0 / 2px 100% no-repeat;
   }
+  /* Ticks sit 10px in from each end of the rail: its overflow: clip would
+     otherwise cut the 07 label (which hangs 6px above its tick) in half. */
   .tick {
     position: absolute;
+    top: calc(10px + (100% - 20px) * var(--f));
     left: 29px;
     width: 10px;
     height: 2px;
@@ -939,10 +941,6 @@ const rays = Array.from({ length: 12 }, (_, i) => {
   }
   .crema {
     fill: #b98258;
-  }
-  .stripe {
-    stroke: var(--coral);
-    stroke-width: 6;
   }
   /* The coffee level and the steam follow the playhead: both run on the
      day part's view timeline, from the rail's top reaching the cup (58% of
