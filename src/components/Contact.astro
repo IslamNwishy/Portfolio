@@ -21,9 +21,15 @@ import { links, site } from '../data/site';
 </section>
 
 <style>
+  /* Sits under the night sky that Selected work carries to the end of the
+     page, so everything here is light on dark. */
   .contact {
+    color: #fff;
     padding-top: 120px;
     padding-bottom: max(60px, env(safe-area-inset-bottom));
+  }
+  .contact :focus-visible {
+    outline-color: #ffeeb8;
   }
   .title {
     font-size: clamp(56px, 9vw, 120px);
@@ -52,8 +58,8 @@ import { links, site } from '../data/site';
     justify-content: space-between;
     padding: 0 22px;
     border-radius: 999px;
-    background: var(--ink);
-    color: #fff;
+    background: #ffeeb8;
+    color: var(--ink);
     font-weight: 600;
     text-decoration: none;
     animation: settle auto linear both;
@@ -62,7 +68,7 @@ import { links, site } from '../data/site';
     transition: background-color 0.2s;
   }
   .cta:hover {
-    background: var(--blue);
+    background: #fff;
   }
   .cta svg {
     fill: none;
@@ -96,12 +102,12 @@ import { links, site } from '../data/site';
     letter-spacing: -0.015em;
     white-space: nowrap;
     color: transparent;
-    -webkit-text-stroke: 2px var(--ink);
+    -webkit-text-stroke: 2px rgb(255 238 184 / 0.7);
   }
   .meta {
     margin-top: 18px;
     font-size: 13px;
-    color: var(--muted);
+    color: var(--night-muted);
   }
 
   /* Desktop: the headline on the left, the ways to reach me beside it. */
