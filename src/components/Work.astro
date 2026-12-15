@@ -788,13 +788,15 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     color: var(--ink-2);
   }
   /* The day rail. The day part makes room on its left for a clock that
-     runs 07 to 19 and ends on the 19:00 stamp, --rail-over below the last
-     row. The cup rides it with position: sticky, so it holds at 58% of the
-     screen with no script; the coral line is a tall 2px stroke hanging
-     above the cup, cut off at the top of the rail by the rail's clip-path,
+     runs 07 to 19 and ends --rail-over below the last row, so the cup
+     comes to rest at 19:00 just above "Then, after hours." (the interlude's
+     padding-top keeps the heading clear of it). The cup rides the rail with
+     position: sticky, so it holds at 58% of the screen with no script; the
+     coral line is a tall 2px stroke hanging above the cup, cut off at the
+     top of the rail by its overflow: clip,
      so the line fills up to wherever the cup is. */
   .day-part {
-    --rail-over: 160px;
+    --rail-over: 96px;
     /* The scroll range where the cup's centre (58% of the screen, 22px
        below the head's top, 39px above its bottom) runs from 07 to 19. */
     --run: entry calc(42svh + 22px) exit calc(42svh + var(--rail-over) - 39px);
@@ -1114,7 +1116,7 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     display: flex;
     align-items: flex-start;
     min-height: 440px;
-    padding-top: 110px;
+    padding-top: 132px;
     box-sizing: border-box;
     view-timeline: --dusk block;
   }
@@ -1130,6 +1132,12 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     animation: wk-inter auto linear both;
     animation-timeline: view();
     animation-range: entry 20% cover 45%;
+  }
+  /* While the clock runs, the cup's own clock reads 19:00 just above the
+     heading, so the stamp would say it twice. The fallbacks hide the clock
+     and bring the stamp back. */
+  .inter .stamp {
+    display: none;
   }
   .stamp {
     margin-bottom: 14px;
@@ -1260,6 +1268,9 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     .clock {
       display: none;
     }
+    .inter .stamp {
+      display: block;
+    }
     .intro {
       min-height: 0;
       padding-bottom: 80px;
@@ -1300,6 +1311,9 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     /* The clock only means something while scroll moves it. */
     .clock {
       display: none;
+    }
+    .inter .stamp {
+      display: block;
     }
     .intro {
       min-height: 0;
