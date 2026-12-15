@@ -161,7 +161,14 @@ const letters = [
       opacity: 0;
     }
   }
+  /* NWISHY slides out to the left and fades as it goes, gone well before
+     the slide ends, so no stray stroke of the Y can linger at the edge of
+     the next section on wide screens. */
   @keyframes away {
+    75%,
+    to {
+      opacity: 0;
+    }
     to {
       transform: translateX(-130%);
     }
