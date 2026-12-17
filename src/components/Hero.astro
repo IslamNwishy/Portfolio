@@ -85,6 +85,25 @@ const letters = [
     display: flex;
     flex-direction: column;
   }
+  /* Under a floating toolbar the page shows below 100lvh, so the pinned
+     screen reaches --bleed further down for the coral flood to fill. The
+     padding keeps the layout inside the large viewport, the negative margin
+     keeps the pin where it was, and the stage clips the overhang so it never
+     lies over About. Only while the hero is pinned: the fallbacks below make
+     it a normal first screen. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .stage {
+        overflow: clip;
+      }
+      .hero {
+        height: calc(100vh + var(--bleed));
+        height: calc(100lvh + var(--bleed));
+        padding-bottom: var(--bleed);
+        margin-bottom: calc(-1 * var(--bleed));
+      }
+    }
+  }
   .hero::before {
     content: '';
     flex: 0 1 24svh;

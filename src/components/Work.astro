@@ -347,6 +347,14 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     margin-bottom: calc(100svh - 100lvh);
     overflow: clip;
   }
+  /* The sky runs --bleed past the large viewport so the strip under a
+     floating toolbar shows sky, not paper. The extra height goes into the
+     overhang, so the sky pins and lets go exactly where it did before. */
+  .back .scene {
+    height: calc(100vh + var(--bleed));
+    height: calc(100lvh + var(--bleed));
+    margin-bottom: calc(100svh - 100lvh - var(--bleed));
+  }
   .content {
     position: relative;
     z-index: 1;
@@ -360,19 +368,22 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     inset: 0;
   }
   .day {
-    background: linear-gradient(180deg, #fff1da 0%, #ffe2c2 50%, #dce6ff 100%);
+    background: linear-gradient(180deg, #fff1da 0%, #ffe2c2 50%, #dce6ff 100%) 0 0 / 100% 100vh no-repeat #dce6ff;
+    background: linear-gradient(180deg, #fff1da 0%, #ffe2c2 50%, #dce6ff 100%) 0 0 / 100% 100lvh no-repeat #dce6ff;
     animation: wk-in auto linear both;
     animation-timeline: --work;
     animation-range: entry 0% entry 60%;
   }
   .dusk {
-    background: linear-gradient(180deg, #4f4496 0%, #da6c8a 58%, #ffb07a 100%);
+    background: linear-gradient(180deg, #4f4496 0%, #da6c8a 58%, #ffb07a 100%) 0 0 / 100% 100vh no-repeat #ffb07a;
+    background: linear-gradient(180deg, #4f4496 0%, #da6c8a 58%, #ffb07a 100%) 0 0 / 100% 100lvh no-repeat #ffb07a;
     animation: wk-in auto linear both;
     animation-timeline: --dusk;
     animation-range: cover 0% cover 30%;
   }
   .night {
-    background: linear-gradient(180deg, #050816 0%, #0f1840 70%, #1a2459 100%);
+    background: linear-gradient(180deg, #050816 0%, #0f1840 70%, #1a2459 100%) 0 0 / 100% 100vh no-repeat #1a2459;
+    background: linear-gradient(180deg, #050816 0%, #0f1840 70%, #1a2459 100%) 0 0 / 100% 100lvh no-repeat #1a2459;
     animation: wk-in auto linear both;
     animation-timeline: --night;
     animation-range: cover 5% cover 45%;
