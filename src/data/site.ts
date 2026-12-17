@@ -155,6 +155,14 @@ export const work: ReadonlyArray<{
     url: 'https://notes.islamnwishy.com',
   },
   {
+    title: 'Web Todo',
+    body: 'Repeating tasks, push reminders on Durable Object alarms, AI-sorted grocery lists and an MCP server Claude can use.',
+    when: 'After hours · 2026',
+    tags: ['Durable Objects', 'Web Push', 'Workers AI'],
+    night: true,
+    url: 'https://todo.islamnwishy.com',
+  },
+  {
     title: 'This site',
     body: 'Astro, scroll-driven CSS and a hand-written physics solver for the falling digits.',
     when: 'After hours · 2026',
