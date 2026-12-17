@@ -1,131 +1,496 @@
 ---
-// Cards pin under the header and stack on top of each other as you scroll.
-import { career } from '../data/site';
+// The dial. A giant outline year, the same type as the Numbers digits, pins
+// behind the section and rolls back to each company's start year as its sheet
+// comes up. Each company is a raised sheet that tips up out of the page and
+// slides over the dial.
+import { career, type Month } from '../data/site';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const built = new Date();
+const today: Month = [built.getFullYear(), built.getMonth() + 1];
+
+const label = (m: Month | 'now') => (m === 'now' ? 'Now' : `${MONTHS[m[1] - 1]} ${m[0]}`);
+const monthsBetween = (a: Month, b: Month | 'now') => {
+  const [y, m] = b === 'now' ? today : b;
+  return Math.max(1, y * 12 + m - (a[0] * 12 + a[1]));
+};
+const tenure = (months: number) => {
+  const y = Math.floor(months / 12);
+  const r = months % 12;
+  return [y ? `${y} yr${y > 1 ? 's' : ''}` : '', r ? `${r} mo` : ''].filter(Boolean).join(' ');
+};
+
+const companies = career.map((c) => {
+  const first = c.roles[c.roles.length - 1];
+  return {
+    ...c,
+    from: label(first.from),
+    to: label(c.roles[0].to),
+    start: String(first.from[0]),
+    tenure: tenure(c.roles.reduce((n, r) => n + monthsBetween(r.from, r.to), 0)),
+  };
+});
+
+// The dial's digits, one column per place. A column whose digit never changes
+// is drawn once; a changing one is a reel with one digit per company, moved up
+// a step as each later sheet comes up. The steps are nested so their
+// transforms add up, each run by its own sheet's timeline.
+const width = Math.max(...companies.map((c) => c.start.length));
+const columns = Array.from({ length: width }, (_, p) => companies.map((c) => c.start.padStart(width, ' ')[p]));
+const steps = companies.slice(1).map((_, i) => i + 1);
+const scope = companies.map((_, i) => `--career-s${i}`).join(', ');
+const title = "Where I've been".split(' ');
 ---
 
-<section class="career wrap" id="career" data-section="3" aria-labelledby="career-title">
-  <div class="head">
+<section class="career" id="career" data-section="3" aria-labelledby="career-title">
+  <div class="wrap head">
     <p class="label">03 · Career</p>
-    <h2 class="title display" id="career-title">Where I've been</h2>
+    <h2 class="title display" id="career-title">
+      {
+        title.map((w, i) => (
+          <>
+            <span class="ln">
+              <span class="w sd" style={`--i: ${i}`}>
+                {w}
+              </span>
+            </span>{' '}
+          </>
+        ))
+      }
+    </h2>
   </div>
-  <ol class="stack">
-    {
-      career.map((job, i) => (
-        <li class:list={['card', 'sd', job.tone]} style={`--i: ${i}; --tilt: ${job.tilt}`}>
-          <p class="period">{job.period}</p>
-          <h3>{job.title}</h3>
-          <p class="body">{job.body}</p>
-        </li>
-      ))
-    }
-  </ol>
+
+  <div class="stage" style={`timeline-scope: ${scope}`}>
+    <div class="dialwrap" aria-hidden="true">
+      <div class="dial">
+        <span class="year display">
+          {
+            columns.map((col) =>
+              col.every((d) => d === col[0]) ? (
+                <span class="digit">{col[0]}</span>
+              ) : (
+                <span class="digit col">
+                  {steps.reduceRight(
+                    (inner, s) => (
+                      <span class="step sd" style={`animation-timeline: --career-s${s}`}>
+                        {inner}
+                      </span>
+                    ),
+                    <span class="reel">
+                      {col.map((d) => (
+                        <span>{d}</span>
+                      ))}
+                    </span>,
+                  )}
+                </span>
+              ),
+            )
+          }
+        </span>
+        <span class="segs">
+          {
+            companies.map((c, i) => (
+              <span class="seg">
+                <i class:list={['fill', 'sd', c.tone]} style={`animation-timeline: --career-s${i}`} />
+              </span>
+            ))
+          }
+        </span>
+      </div>
+    </div>
+
+    <ol class="list">
+      {
+        companies.map((c, i) => (
+          <li class:list={['slot', { right: i % 2 === 1 }]} style={`view-timeline: --career-s${i} block`}>
+            <article class:list={['sheet', 'sd', c.tone]}>
+              <header class="top">
+                <p class="label">
+                  {c.from} → {c.to}
+                </p>
+                <h3 class="name display">{c.name}</h3>
+                <p class="label">{c.place}</p>
+              </header>
+              <div class="bottom">
+                <ol class="roles">
+                  {c.roles.map((r, j) => (
+                    <li class:list={['role', 'sd', { was: j > 0 }]} style={`--j: ${j}`}>
+                      <span class="dot" />
+                      <span class="rt display">{r.title}</span>
+                      <span class="rd">
+                        {label(r.from)} → {label(r.to)}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                <p class="body">{c.body}</p>
+                <ul class="tags">
+                  {c.tags.map((t) => (
+                    <li>{t}</li>
+                  ))}
+                </ul>
+                <p class="foot label">
+                  <span>{c.tenure}</span>
+                  {c.promoted && <span class="up">↑ {c.promoted}</span>}
+                </p>
+              </div>
+            </article>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
 </section>
 
 <style>
   .career {
+    --head-h: calc(max(16px, env(safe-area-inset-top)) + 60px);
+    /* Sized by the shorter side too, so a phone held sideways keeps room
+       under the dial for the sheet. */
+    --dial: clamp(96px, min(33vw, 26svh), 400px);
+    position: relative;
+  }
+
+  .head {
     padding-top: 20px;
-    max-width: 720px;
+    padding-bottom: 20px;
   }
   .title {
-    margin: 10px 0 30px;
-    font-size: 40px;
-    line-height: 1;
-    letter-spacing: -0.03em;
+    margin-top: 12px;
+    font-size: clamp(48px, 15vw, 150px);
   }
-  .stack {
-    margin: 0;
-    padding: 0 0 200px;
-    list-style: none;
+  .ln {
+    display: inline-block;
+    overflow: clip;
+    vertical-align: top;
+    padding-bottom: 0.06em;
   }
-  .card {
-    position: sticky;
-    top: calc(104px + var(--i) * 18px);
-    min-height: 210px;
-    margin-bottom: 46px;
-    padding: 22px;
-    border-radius: 24px;
-    box-shadow: 0 -10px 30px rgb(14 21 48 / 0.12);
-    transform: rotate(var(--tilt));
-    animation: lift auto linear both;
+  .w {
+    display: inline-block;
+    animation: letter-up auto linear both;
     animation-timeline: view();
-    animation-range: entry 0% entry 100%;
+    animation-range: entry calc(20% + var(--i) * 12%) cover calc(30% + var(--i) * 8%);
   }
-  @keyframes lift {
+
+  .stage {
+    position: relative;
+  }
+
+  /* One screen tall and pinned for the whole list; the sheets scroll over it. */
+  .dialwrap {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    margin-bottom: -100svh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: calc(var(--head-h) + 10px);
+    pointer-events: none;
+  }
+  .dial {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .year {
+    display: flex;
+    font-size: var(--dial);
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 2px var(--ink);
+  }
+  .digit {
+    display: block;
+    height: 1em;
+  }
+  .col {
+    overflow: clip;
+  }
+  .step,
+  .reel {
+    display: block;
+  }
+  .reel > span {
+    display: block;
+    height: 1em;
+  }
+  /* Each step moves the reel up one digit as its sheet's top passes the
+     middle of the screen. */
+  .step {
+    animation: career-step auto linear both;
+    animation-range: entry 40% entry 65%;
+  }
+  @keyframes career-step {
     from {
-      transform: translateY(90px) scale(0.9) rotate(var(--tilt));
+      transform: translateY(0);
     }
     to {
-      transform: rotate(var(--tilt));
+      transform: translateY(-1em);
     }
   }
-  .ink {
+
+  .segs {
+    display: flex;
+    gap: 6px;
+    width: min(calc(var(--dial) * 2.2), 72vw);
+  }
+  .seg {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+    overflow: clip;
+  }
+  .fill {
+    display: block;
+    height: 100%;
+    transform-origin: left;
+    animation: grow-x auto linear both;
+    animation-range: entry 50% exit 50%;
+  }
+  .fill.ink {
+    background: var(--ink);
+  }
+  .fill.blue {
+    background: var(--blue);
+  }
+  .fill.paper {
+    background: var(--muted);
+  }
+  .fill.coral {
+    background: var(--coral);
+  }
+
+  .list {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    padding: 0 0 10svh;
+    list-style: none;
+  }
+  .slot {
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    padding: calc(var(--head-h) + var(--dial) + 40px) var(--gutter) 30px;
+  }
+
+  .sheet {
+    width: 100%;
+    overflow: clip;
+    border-radius: 28px;
+    background: #fff;
+    box-shadow:
+      0 40px 80px -30px rgb(14 21 48 / 0.45),
+      0 2px 0 rgb(14 21 48 / 0.06);
+    animation: career-tip auto linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 80%;
+  }
+  @keyframes career-tip {
+    from {
+      opacity: 0;
+      transform: perspective(1200px) translateY(120px) rotateX(22deg) scale(0.92);
+    }
+  }
+  .top {
+    padding: 22px 22px 20px;
+  }
+  .ink .top {
     background: var(--ink);
     color: #fff;
   }
-  .blue {
+  .blue .top {
     background: var(--blue);
     color: #fff;
   }
-  .paper {
-    background: #fff;
+  .paper .top {
+    background: var(--mist);
     color: var(--ink);
-    border: 1.5px solid var(--ink);
   }
-  .coral {
+  .coral .top {
     background: var(--coral);
     color: var(--ink);
   }
-  .period {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    text-transform: uppercase;
-    opacity: 0.85;
+  .top .label {
+    color: inherit;
+    opacity: 0.8;
   }
-  h3 {
+  .name {
     margin: 10px 0 8px;
-    font-family: var(--font-display);
-    font-size: 30px;
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-  }
-  .body {
-    font-size: 15px;
+    font-size: clamp(38px, 12vw, 48px);
+    line-height: 0.9;
+    overflow-wrap: anywhere;
   }
 
-  /* Desktop: the heading stays pinned on the left while the cards stack on the right. */
+  .bottom {
+    padding: 8px 22px 24px;
+  }
+  .roles {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .role {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 14px 0 12px;
+    border-bottom: 1.5px solid var(--line);
+    animation: career-role auto linear both;
+    animation-timeline: view();
+    animation-range: entry calc(30% + var(--j) * 25%) cover calc(35% + var(--j) * 8%);
+  }
+  @keyframes career-role {
+    from {
+      opacity: 0;
+      transform: translateY(26px);
+    }
+  }
+  .dot {
+    grid-row: 1 / span 2;
+    width: 12px;
+    height: 12px;
+    margin-top: 8px;
+    border-radius: 50%;
+    background: var(--coral);
+  }
+  .was .dot {
+    background: transparent;
+    border: 2px solid var(--muted);
+  }
+  .rt {
+    font-size: 26px;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .was .rt {
+    color: var(--muted);
+  }
+  .rd {
+    grid-column: 2;
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .body {
+    margin-top: 16px;
+    max-width: 36ch;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tags li {
+    padding: 5px 10px;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+    color: var(--ink);
+  }
+  .up {
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--coral);
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  /* Narrow phones: a little less padding inside the sheets. */
+  @media (max-width: 359px) {
+    .top {
+      padding: 18px 18px 16px;
+    }
+    .bottom {
+      padding: 6px 18px 20px;
+    }
+    .rt {
+      font-size: 23px;
+    }
+  }
+
+  /* Desktop: the dial in the middle of the screen, sheets either side of it. */
   @media (min-width: 1024px) {
     .career {
-      display: grid;
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      column-gap: 80px;
-      max-width: var(--wrap);
-      padding-top: 100px;
+      --dial: clamp(220px, min(27vw, 38svh), 400px);
     }
     .head {
-      position: sticky;
-      top: 140px;
-      align-self: start;
+      padding-top: 100px;
+      padding-bottom: 40px;
     }
-    .title {
-      font-size: clamp(56px, 6vw, 104px);
-      line-height: 0.95;
+    .dialwrap {
+      align-items: center;
+      padding-top: 0;
     }
-    .stack {
-      padding-top: 20px;
+    .list {
+      max-width: var(--wrap);
+      margin-inline: auto;
     }
-    .card {
-      top: calc(120px + var(--i) * 22px);
-      min-height: 280px;
-      margin-bottom: 70px;
-      padding: 34px;
-      border-radius: 30px;
+    .slot {
+      padding: 12svh var(--gutter);
+      justify-content: flex-start;
     }
-    h3 {
-      font-size: 44px;
+    .slot.right {
+      justify-content: flex-end;
+    }
+    .sheet {
+      width: min(560px, 44vw);
+    }
+    .top {
+      padding: 30px 32px 26px;
+    }
+    .name {
+      font-size: 64px;
+    }
+    .bottom {
+      padding: 10px 32px 32px;
+    }
+    .rt {
+      font-size: 32px;
     }
     .body {
-      max-width: 34em;
       font-size: 17px;
+    }
+  }
+
+  /* Without scroll timelines, or with reduced motion: no dial, just the
+     sheets one after another. */
+  @supports not ((animation-timeline: view()) and (timeline-scope: --a)) {
+    .dialwrap {
+      display: none;
+    }
+    .slot {
+      min-height: 0;
+      padding-top: 30px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dialwrap {
+      display: none;
+    }
+    .slot {
+      min-height: 0;
+      padding-top: 30px;
     }
   }
 </style>

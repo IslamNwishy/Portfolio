@@ -82,40 +82,59 @@ export const numberWaves = [
 
 export type Tone = 'ink' | 'blue' | 'paper' | 'coral';
 
+/** A year and month, January = 1. */
+export type Month = readonly [year: number, month: number];
+
+// One entry per company, newest first; its roles newest first. Titles and
+// dates are from the CV.
 export const career: ReadonlyArray<{
-  period: string;
-  title: string;
-  body: string;
+  name: string;
+  place: string;
   tone: Tone;
-  tilt: string;
+  roles: ReadonlyArray<{ title: string; from: Month; to: Month | 'now' }>;
+  body: string;
+  tags: ReadonlyArray<string>;
+  promoted?: string;
 }> = [
   {
-    period: '2025 → now · Riyadh, remote',
-    title: 'TAM · Team Lead',
-    body: 'Six engineers on a model-agnostic AI knowledge suite: 12 LLMs, 1,600+ integrations, a 46% faster platform.',
+    name: 'TAM',
+    place: 'Riyadh · remote',
     tone: 'ink',
-    tilt: '-2deg',
+    roles: [
+      { title: 'Technical Team Lead', from: [2025, 10], to: 'now' },
+      { title: 'Senior Software Engineer', from: [2024, 6], to: [2025, 10] },
+    ],
+    body: 'Six engineers on a model-agnostic AI knowledge suite: 12 LLMs, 1,600+ integrations, a 46% faster platform.',
+    tags: ['AI knowledge suite', 'ALJ Finance super app', 'Green Riyadh LMS'],
+    promoted: 'Promoted in 16 months',
   },
   {
-    period: '2024 – 2025 · Riyadh, remote',
-    title: 'TAM · Senior engineer',
-    body: 'Saudi government training platform, AI research tools, Green Riyadh LMS. Promoted in 16 months.',
+    name: 'The Hold Co.',
+    place: 'Ontario · remote',
     tone: 'blue',
-    tilt: '1.5deg',
-  },
-  {
-    period: '2023 – 2024 · Ontario, remote',
-    title: 'The Hold Co.',
+    roles: [{ title: 'Software Engineer', from: [2023, 5], to: [2024, 6] }],
     body: 'Technical due diligence on acquisitions, an AI workflow builder and an AI note-taker.',
-    tone: 'paper',
-    tilt: '-1deg',
+    tags: ['Due diligence', 'AI workflow builder', 'AI note-taker'],
   },
   {
-    period: '2020 – 2023 · Cairo',
-    title: 'Amenli · DivSystems',
-    body: 'A Django admin tool 50+ people use daily, I-Score apps, tree-code.com, and my first team of four.',
+    name: 'Amenli',
+    place: 'Cairo',
+    tone: 'paper',
+    roles: [{ title: 'Software Engineer', from: [2022, 5], to: [2023, 5] }],
+    body: 'A Django admin tool 50+ people use daily, with 100% test coverage on every feature.',
+    tags: ['Django', 'Insurance', '100% coverage'],
+  },
+  {
+    name: 'DivSystems',
+    place: 'Cairo',
     tone: 'coral',
-    tilt: '2deg',
+    roles: [
+      { title: 'Full Stack Web Developer', from: [2021, 6], to: [2022, 5] },
+      { title: 'Software Developer Trainee', from: [2020, 6], to: [2020, 7] },
+    ],
+    body: 'I-Score apps for the Egyptian Credit Bureau, tree-code.com, and my first team of four.',
+    tags: ['I-Score', 'tree-code.com', 'Team of four'],
+    promoted: 'Trainee to full stack',
   },
 ];
 
