@@ -65,15 +65,30 @@ const letters = [
 </div>
 
 <style>
+  /* The pinned screen is as tall as the largest viewport (lvh), so the
+     coral flood reaches the bottom edge whether a phone's toolbar is showing
+     or has slid away. The stage adds the same 90svh of pinned scroll on top
+     of it at every size. */
   .stage {
-    height: 190svh;
+    height: calc(100vh + 90svh);
+    height: calc(100lvh + 90svh);
     view-timeline: --hero block;
   }
   .hero {
     position: sticky;
     top: 0;
-    height: 100svh;
+    height: 100vh;
+    height: 100lvh;
     overflow: hidden;
+    /* The name and the foot are stacked in flow, so on a short screen the space
+       above the name gives way before the two can meet. */
+    display: flex;
+    flex-direction: column;
+  }
+  .hero::before {
+    content: '';
+    flex: 0 1 24svh;
+    min-height: 72px;
   }
 
   /* Coral circle: pops in on load, then grows to cover the screen on scroll. */
@@ -113,8 +128,7 @@ const letters = [
   }
 
   .copy {
-    position: absolute;
-    inset: 24svh 0 auto;
+    position: relative;
     z-index: 2;
   }
   .name {
@@ -124,12 +138,12 @@ const letters = [
   .first {
     display: flex;
     white-space: nowrap;
-    font-size: clamp(80px, 25.6vw, 220px);
+    font-size: clamp(48px, min(25.6vw, 15.5svh), 220px);
   }
   .last {
     display: block;
     white-space: nowrap;
-    font-size: clamp(58px, 19vw, 164px);
+    font-size: clamp(36px, min(19vw, 11.5svh), 164px);
     animation: away auto linear both;
     animation-timeline: --hero;
     animation-range: contain 0% contain 40%;
@@ -255,7 +269,7 @@ const letters = [
     margin-bottom: 16px;
   }
   .handoff-title {
-    font-size: clamp(84px, 21.5vw, 180px);
+    font-size: clamp(56px, min(21.5vw, 22svh), 180px);
     line-height: 0.9;
   }
   .handoff-title span {
@@ -275,9 +289,13 @@ const letters = [
     }
   }
 
+  /* The foot sits on the bottom of what is visible: lvh - dvh is the part of
+     the screen a showing toolbar covers. */
   .foot {
-    position: absolute;
-    inset: auto 0 max(28px, env(safe-area-inset-bottom));
+    margin-top: auto;
+    padding-top: 16px;
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+    padding-bottom: calc(100lvh - 100dvh + max(28px, env(safe-area-inset-bottom)));
     animation: fade-away auto linear both;
     animation-timeline: --hero;
     animation-range: contain 0% contain 20%;
@@ -308,6 +326,18 @@ const letters = [
     animation: cue 1.8s cubic-bezier(0.6, 0, 0.2, 1) infinite;
   }
 
+  /* Short screens (small phones with the toolbar up, phones on their side):
+     tighter spacing and no scroll cue line, so the name and the foot both fit. */
+  @media (max-height: 560px) {
+    .role,
+    .lately {
+      margin-top: 16px;
+    }
+    .cue-track {
+      display: none;
+    }
+  }
+
   /* Desktop: a wider stage. The name runs big on the left and overlaps the
      sun, the role sits in its own column, and the handoff lines step across. */
   @media (min-width: 1024px) {
@@ -316,8 +346,10 @@ const letters = [
       right: -7vw;
       top: 13svh;
     }
+    .hero::before {
+      flex-basis: 16svh;
+    }
     .copy {
-      inset: 16svh 0 auto;
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
       column-gap: 48px;
@@ -334,11 +366,11 @@ const letters = [
       container-type: inline-size;
     }
     .first {
-      font-size: min(19vw, 330px, 32.4cqi);
+      font-size: min(19vw, 330px, 32.4cqi, 34svh);
     }
     .last {
       padding-left: 0.55em;
-      font-size: min(13.5vw, 236px, 23cqi);
+      font-size: min(13.5vw, 236px, 23cqi, 24svh);
     }
     .fades {
       padding-bottom: 0.6em;
@@ -353,7 +385,7 @@ const letters = [
       inset: 20svh 0 auto;
     }
     .handoff-title {
-      font-size: min(12.5vw, 220px);
+      font-size: min(12.5vw, 220px, 24svh);
     }
     .handoff-title span:nth-child(2) {
       padding-left: 1.1em;

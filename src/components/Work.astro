@@ -290,9 +290,12 @@ const rays = Array.from({ length: 12 }, (_, i) => {
   .wk-stage {
     /* Where the searchlight stands (lx, ly) and where the beam points at
        rest (sx, sy), in screen coordinates of the sticky scene. The beam's
-       angle and length are worked out from these with atan2() and hypot(). */
+       angle and length are worked out from these with atan2() and hypot().
+       The lamp stands on the bottom of what is visible (dvh), so it stays
+       above the browser's toolbar when that is showing and drops to the
+       screen's edge when it collapses. */
     --lx: 40px;
-    --ly: calc(100svh - 44px);
+    --ly: calc(100dvh - 44px - env(safe-area-inset-bottom));
     --sx: calc(100vw - 96px);
     --sy: 21svh;
     --light: 255 238 184;
@@ -308,13 +311,26 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     position: relative;
     z-index: 1;
   }
+  /* Rubber-banding past the end of the page shows the root's background.
+     While night is up, that is the bottom of the night sky, not paper. */
+  :global(html:has(.wk-stage.lit)) {
+    background: #1a2459;
+  }
 
   /* Two layers the size of the stage, each holding a screen-high scene
      that sticks to the top while the stage scrolls by: the sky behind the
-     content, the lamp and beam over it. */
+     content, the lamp and beam over it. The scene is as tall as the largest
+     viewport (lvh), the one a phone shows once its toolbar slides away, or
+     wherever the toolbar floats over the page: at 100svh the strip under the
+     small viewport showed the paper through the sky. The negative margin
+     lets it overhang the end of the stage by the toolbar's height (the
+     layer clips the overhang), so at the bottom of the page with the
+     toolbar showing it still sits at the top of the screen and the lamp
+     stays where it stood. */
   .layer {
     position: absolute;
     inset: 0;
+    overflow: clip;
     pointer-events: none;
   }
   .back {
@@ -326,7 +342,9 @@ const rays = Array.from({ length: 12 }, (_, i) => {
   .scene {
     position: sticky;
     top: 0;
-    height: 100svh;
+    height: 100vh;
+    height: 100lvh;
+    margin-bottom: calc(100svh - 100lvh);
     overflow: clip;
   }
   .content {
@@ -1313,7 +1331,7 @@ const rays = Array.from({ length: 12 }, (_, i) => {
   @media (min-width: 1024px) {
     .wk-stage {
       --lx: 90px;
-      --ly: calc(100svh - 60px);
+      --ly: calc(100dvh - 60px - env(safe-area-inset-bottom));
       --sx: 74vw;
       --sy: 16svh;
     }
@@ -1405,6 +1423,9 @@ const rays = Array.from({ length: 12 }, (_, i) => {
     .after {
       background: #0b1230;
     }
+    :global(html:has(.wk-stage.lit)) {
+      background: #0b1230;
+    }
     .work {
       background: #fff1da;
     }
@@ -1450,6 +1471,9 @@ const rays = Array.from({ length: 12 }, (_, i) => {
       display: none;
     }
     .after {
+      background: #0b1230;
+    }
+    :global(html:has(.wk-stage.lit)) {
       background: #0b1230;
     }
     .work {

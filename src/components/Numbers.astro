@@ -100,8 +100,12 @@ const glyphs = numberWaves.flatMap((wave, w) => [...wave.text].map((ch) => ({ ch
   // Each wave drops once the pinned stage is this far through its scroll.
   const WAVES_AT = [0.04, 0.34, 0.62];
   // Waves never drop in the same moment: each waits this long after the last.
-const DROP_GAP = 380;
-const STEP = 1 / 120;
+  const DROP_GAP = 380;
+  const STEP = 1 / 120;
+  // Smallest gap between the stat rows and the floor that still takes a pile.
+  const MIN_ROOM = 90;
+  // How deep the settled pile is at scale 1 on a 390px floor.
+  const PILE_DEPTH = 300;
   const ITERATIONS = 8;
   const MU = 0.55; // friction
   const SLOP = 0.5; // px of overlap left alone, so resting contacts don't jitter
@@ -124,11 +128,24 @@ const STEP = 1 / 120;
     const family = getComputedStyle(stage).getPropertyValue('--font-display').trim();
     const ctx = document.createElement('canvas').getContext('2d')!;
 
+    const head = stage.querySelector<HTMLElement>('.head')!;
+    const floorGap = () => (stage.clientWidth >= 1024 ? 56 : 48);
+    // The height left for the pile between the stat rows and the floor.
+    const room = () => stage.clientHeight - floorGap() - (head.offsetTop + head.offsetHeight);
+
     section.dataset.physics = '';
     await document.fonts.load(`700 100px ${family}`).catch(() => undefined);
+    // A phone in landscape, or a small phone with its toolbar showing, has no
+    // room under the stat rows for even one small digit: the floor would cut
+    // through the rows. There the section stays the plain list.
+    if (room() < MIN_ROOM) {
+      delete section.dataset.physics;
+      return;
+    }
 
     let bodies: Body[] = [];
     let width = -1;
+    let height = -1;
     let world = { left: 0, right: 0, floor: 0, g: 0 };
     let spawned = WAVES_AT.map(() => false);
     let wordOn = -2;
@@ -157,7 +174,18 @@ const STEP = 1 / 120;
     // Size every glyph to the stage and measure its ink box.
     const build = () => {
       width = stage.clientWidth;
-      const scale = Math.min(2, Math.min(width, 1100) / 390);
+      height = stage.clientHeight;
+      // By width, as designed at 390px, but never taller than the room under
+      // the stat rows: a single digit must fit (150px at scale 1, with a
+      // margin) and so must the settled pile, about 300px deep at 390px wide
+      // and shallower the wider the floor it spreads over.
+      const free = Math.max(MIN_ROOM, room());
+      const scale = Math.min(
+        2,
+        Math.min(width, 1100) / 390,
+        free / 165,
+        Math.sqrt((free * width) / (PILE_DEPTH * 390)),
+      );
       const sizes = [150, 112, 82].map((s) => Math.round(s * scale));
       bodies = glyphEls.map((el) => {
         const wave = Number(el.dataset.wave);
@@ -383,12 +411,11 @@ const STEP = 1 / 120;
       const travel = r.height - stage.clientHeight;
       return Math.min(1, Math.max(0, -r.top / Math.max(1, travel)));
     };
-    const floorGap = () => (width >= 1024 ? 56 : 48);
 
     const tick = (t: number) => {
       if (!running) return;
       requestAnimationFrame(tick);
-      if (stage.clientWidth !== width) build();
+      if (stage.clientWidth !== width || stage.clientHeight !== height) build();
       world.floor = stage.clientHeight - floorGap();
 
       const p = progress();

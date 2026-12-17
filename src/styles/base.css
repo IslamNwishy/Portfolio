@@ -20,6 +20,15 @@ body {
   overflow-x: clip;
 }
 
+/* body's overflow propagates to the viewport, where clip turns into hidden,
+   and iOS still lets a finger pan a hidden viewport sideways. Clipping on
+   main as well keeps anything wider than the screen (the hero's sun, the
+   skill bands) from ever widening the page. clip, not hidden, so main does
+   not become a scroll container for the sticky scenes and view timelines. */
+main {
+  overflow-x: clip;
+}
+
 h1,
 h2,
 h3,
